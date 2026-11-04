@@ -1,4 +1,5 @@
 import { Box, CircularProgress, Typography } from '@mui/material';
+import { tokens } from '../../theme';
 
 const Loading = ({ message = 'Loading...' }) => {
   return (
@@ -10,10 +11,11 @@ const Loading = ({ message = 'Loading...' }) => {
         justifyContent: 'center',
         minHeight: '100vh',
         gap: 2,
+        bgcolor: tokens.canvas,
       }}
     >
-      <CircularProgress size={48} />
-      <Typography variant="body1" color="text.secondary">
+      <CircularProgress size={40} thickness={4} />
+      <Typography variant="body2" color="text.secondary">
         {message}
       </Typography>
     </Box>

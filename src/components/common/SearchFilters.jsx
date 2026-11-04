@@ -29,9 +29,17 @@ const SearchFilters = ({
   onSearch,
   onClear,
   showDateRange = false,
+  // [{ startField, endField, startLabel, endLabel }]; defaults to startDate/endDate when showDateRange is set
+  dateRanges,
   collapsible = false,
 }) => {
   const [expanded, setExpanded] = useState(!collapsible);
+
+  const ranges =
+    dateRanges ||
+    (showDateRange
+      ? [{ startField: 'startDate', endField: 'endDate', startLabel: 'Start Date', endLabel: 'End Date' }]
+      : []);
 
   const handleChange = (field, value) => {
     onChange({ ...values, [field]: value });
@@ -46,13 +54,41 @@ const SearchFilters = ({
     filters.forEach((f) => {
       clearedValues[f.field] = '';
     });
-    if (showDateRange) {
-      clearedValues.startDate = null;
-      clearedValues.endDate = null;
-    }
+    ranges.forEach((r) => {
+      clearedValues[r.startField] = null;
+      clearedValues[r.endField] = null;
+    });
     onChange(clearedValues);
     onClear?.(clearedValues);
   };
+
+  const renderDateRanges = () =>
+    ranges.map((r) => (
+      <Box key={r.startField} sx={{ display: 'flex', gap: 1 }}>
+        <DatePicker
+          label={r.startLabel}
+          value={values[r.startField] || null}
+          onChange={(date) => handleChange(r.startField, date)}
+          format="dd/MM/yyyy"
+          maxDate={values[r.endField] || undefined}
+          slotProps={{
+            textField: { size: 'small', sx: { width: 165 } },
+            field: { clearable: true },
+          }}
+        />
+        <DatePicker
+          label={r.endLabel}
+          value={values[r.endField] || null}
+          onChange={(date) => handleChange(r.endField, date)}
+          format="dd/MM/yyyy"
+          minDate={values[r.startField] || undefined}
+          slotProps={{
+            textField: { size: 'small', sx: { width: 165 } },
+            field: { clearable: true },
+          }}
+        />
+      </Box>
+    ));
 
   const handleKeyPress = (e) => {
     if (e.key === 'Enter') {
@@ -61,7 +97,7 @@ const SearchFilters = ({
   };
 
   return (
-    <Paper sx={{ p: 2, mb: 2 }}>
+    <Paper elevation={1} sx={{ p: 2, mb: 2.5 }}>
       <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', alignItems: 'center' }}>
         <TextField
           placeholder={searchPlaceholder}
@@ -69,7 +105,7 @@ const SearchFilters = ({
           onChange={(e) => handleChange('search', e.target.value)}
           onKeyPress={handleKeyPress}
           size="small"
-          sx={{ minWidth: 250 }}
+          sx={{ minWidth: 250, '& .MuiOutlinedInput-root': { borderRadius: 999, bgcolor: 'background.default' } }}
           InputProps={{
             startAdornment: (
               <InputAdornment position="start">
@@ -119,32 +155,11 @@ const SearchFilters = ({
               </FormControl>
             ))}
 
-            {showDateRange && (
-              <>
-                <DatePicker
-                  label="Start Date"
-                  value={values.startDate || null}
-                  onChange={(date) => handleChange('startDate', date)}
-                  format="dd/MM/yyyy"
-                  slotProps={{
-                    textField: { size: 'small', sx: { width: 150 } },
-                  }}
-                />
-                <DatePicker
-                  label="End Date"
-                  value={values.endDate || null}
-                  onChange={(date) => handleChange('endDate', date)}
-                  format="dd/MM/yyyy"
-                  slotProps={{
-                    textField: { size: 'small', sx: { width: 150 } },
-                  }}
-                />
-              </>
-            )}
+            {renderDateRanges()}
           </>
         )}
 
-        <Button variant="contained" onClick={handleSearch}>
+        <Button variant="contained" color="secondary" onClick={handleSearch}>
           Search
         </Button>
         <Button variant="outlined" onClick={handleClear}>
@@ -173,28 +188,7 @@ const SearchFilters = ({
               </FormControl>
             ))}
 
-            {showDateRange && (
-              <>
-                <DatePicker
-                  label="Start Date"
-                  value={values.startDate || null}
-                  onChange={(date) => handleChange('startDate', date)}
-                  format="dd/MM/yyyy"
-                  slotProps={{
-                    textField: { size: 'small', sx: { width: 150 } },
-                  }}
-                />
-                <DatePicker
-                  label="End Date"
-                  value={values.endDate || null}
-                  onChange={(date) => handleChange('endDate', date)}
-                  format="dd/MM/yyyy"
-                  slotProps={{
-                    textField: { size: 'small', sx: { width: 150 } },
-                  }}
-                />
-              </>
-            )}
+            {renderDateRanges()}
           </Box>
         </Collapse>
       )}

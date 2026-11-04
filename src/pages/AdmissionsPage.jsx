@@ -38,6 +38,8 @@ const AdmissionsPage = () => {
     district: "",
     startDate: null,
     endDate: null,
+    confirmedStartDate: null,
+    confirmedEndDate: null,
   });
   const [deleteDialog, setDeleteDialog] = useState({ open: false, id: null });
 
@@ -82,6 +84,8 @@ const AdmissionsPage = () => {
         district: filters.district || undefined,
         startDate: filters.startDate?.toISOString(),
         endDate: filters.endDate?.toISOString(),
+        confirmedStartDate: filters.confirmedStartDate?.toISOString(),
+        confirmedEndDate: filters.confirmedEndDate?.toISOString(),
       };
 
       const response = await admissionService.getAll(params);
@@ -149,6 +153,12 @@ const AdmissionsPage = () => {
       headerName: "Status",
       minWidth: 110,
       renderCell: (row) => <StatusChip status={row.admissionStatus} />,
+    },
+    {
+      field: "confirmedAt",
+      headerName: "Converted On",
+      minWidth: 110,
+      renderCell: (row) => (row.confirmedAt ? formatDate(row.confirmedAt) : "-"),
     },
     {
       field: "totalFee",
@@ -289,9 +299,14 @@ const AdmissionsPage = () => {
             district: "",
             startDate: null,
             endDate: null,
+            confirmedStartDate: null,
+            confirmedEndDate: null,
           })
         }
-        showDateRange
+        dateRanges={[
+          { startField: "startDate", endField: "endDate", startLabel: "Admission From", endLabel: "Admission To" },
+          { startField: "confirmedStartDate", endField: "confirmedEndDate", startLabel: "Converted From", endLabel: "Converted To" },
+        ]}
       />
 
       <DataTable

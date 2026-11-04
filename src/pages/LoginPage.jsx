@@ -13,7 +13,6 @@ import {
 import {
   Visibility,
   VisibilityOff,
-  School,
   TrendingUp,
   People,
   AccountBalance,
@@ -22,6 +21,7 @@ import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import * as yup from "yup";
 import { useAuth } from "../context/AuthContext";
+import { tokens } from "../theme";
 
 const schema = yup.object({
   email: yup.string().email("Invalid email").required("Email is required"),
@@ -29,9 +29,9 @@ const schema = yup.object({
 });
 
 const features = [
-  { icon: <People sx={{ fontSize: 20 }} />, text: "Manage student admissions end-to-end" },
-  { icon: <AccountBalance sx={{ fontSize: 20 }} />, text: "Track payments, cashbook & petty cash" },
-  { icon: <TrendingUp sx={{ fontSize: 20 }} />, text: "Real-time reports across branches" },
+  { icon: <People sx={{ fontSize: 16 }} />, text: "Manage student admissions end-to-end" },
+  { icon: <AccountBalance sx={{ fontSize: 16 }} />, text: "Track payments, cashbook & petty cash" },
+  { icon: <TrendingUp sx={{ fontSize: 16 }} />, text: "Real-time reports across branches" },
 ];
 
 const LoginPage = () => {
@@ -71,51 +71,75 @@ const LoginPage = () => {
     }
   };
 
+  const fieldLabel = {
+    display: "block",
+    mb: 0.75,
+    fontWeight: 500,
+    color: "text.secondary",
+  };
+  const pillField = {
+    "& .MuiOutlinedInput-root": { borderRadius: 999, height: 52, px: 1, bgcolor: "#fff" },
+  };
+
   return (
-    <Box sx={{ minHeight: "100vh", display: "flex" }}>
+    <Box sx={{ minHeight: "100vh", display: "flex", bgcolor: tokens.canvas, p: { xs: 0, md: 2 } }}>
       {/* ── Left panel ── */}
       <Box
         sx={{
           display: { xs: "none", md: "flex" },
           flex: 1,
           flexDirection: "column",
-          justifyContent: "center",
-          px: 8,
-          background: "linear-gradient(160deg, #0d47a1 0%, #1565c0 40%, #1976d2 100%)",
+          justifyContent: "space-between",
+          p: 6,
+          bgcolor: "secondary.main",
+          borderRadius: `${tokens.radius.panel}px`,
           position: "relative",
           overflow: "hidden",
         }}
       >
-        {/* decorative circles */}
-        <Box sx={{ position: "absolute", top: -80, right: -80, width: 320, height: 320, borderRadius: "50%", background: "rgba(255,255,255,0.05)" }} />
-        <Box sx={{ position: "absolute", bottom: -120, left: -60, width: 400, height: 400, borderRadius: "50%", background: "rgba(255,255,255,0.04)" }} />
+        {/* decorative rings */}
+        <Box sx={{ position: "absolute", top: -140, right: -140, width: 420, height: 420, borderRadius: "50%", border: "70px solid", borderColor: "primary.main", opacity: 0.9 }} />
+        <Box sx={{ position: "absolute", bottom: -160, left: -100, width: 380, height: 380, borderRadius: "50%", background: "rgba(255,255,255,0.04)" }} />
+
+        <Box sx={{ position: "relative", zIndex: 1, display: "flex", alignItems: "center", gap: 1.5 }}>
+          <Box sx={{ width: 48, height: 48, borderRadius: "50%", bgcolor: "#fff", color: "secondary.main", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 800, fontSize: 22 }}>
+            E
+          </Box>
+          <Typography variant="h6" fontWeight={600} color="#fff">
+            EduConsult ERP
+          </Typography>
+        </Box>
 
         <Box sx={{ position: "relative", zIndex: 1 }}>
-          <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, mb: 6 }}>
-            <Box sx={{ bgcolor: "rgba(255,255,255,0.15)", borderRadius: 2, p: 1, display: "flex" }}>
-              <School sx={{ fontSize: 32, color: "#fff" }} />
-            </Box>
-            <Typography variant="h5" fontWeight={700} color="#fff" letterSpacing={0.5}>
-              EduConsult ERP
-            </Typography>
-          </Box>
-
-          <Typography variant="h3" fontWeight={800} color="#fff" lineHeight={1.2} sx={{ mb: 2 }}>
+          <Typography sx={{ fontSize: "3rem", fontWeight: 700, color: "#fff", lineHeight: 1.05, letterSpacing: "-0.04em", mb: 2 }}>
             Your complete
             <br />
-            education CRM
+            <Box component="span" sx={{ color: "rgba(255,255,255,0.45)" }}>education CRM</Box>
           </Typography>
-          <Typography variant="body1" sx={{ color: "rgba(255,255,255,0.75)", mb: 6, maxWidth: 360 }}>
+          <Typography variant="body1" sx={{ color: "rgba(255,255,255,0.65)", mb: 5, maxWidth: 380 }}>
             Streamline admissions, finances, and branch operations — all in one place.
           </Typography>
 
-          <Box sx={{ display: "flex", flexDirection: "column", gap: 2.5 }}>
+          <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1.25 }}>
             {features.map((f, i) => (
-              <Box key={i} sx={{ display: "flex", alignItems: "center", gap: 2 }}>
-                <Box sx={{ bgcolor: "rgba(255,255,255,0.15)", borderRadius: 1.5, p: 0.75, display: "flex", color: "#fff" }}>
+              <Box
+                key={i}
+                sx={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 1,
+                  pl: 0.75,
+                  pr: 2,
+                  py: 0.75,
+                  borderRadius: 999,
+                  bgcolor: "rgba(255,255,255,0.08)",
+                  color: "#fff",
+                }}
+              >
+                <Box sx={{ width: 30, height: 30, borderRadius: "50%", bgcolor: "#fff", color: "secondary.main", display: "flex", alignItems: "center", justifyContent: "center" }}>
                   {f.icon}
                 </Box>
-                <Typography variant="body2" color="rgba(255,255,255,0.85)">{f.text}</Typography>
+                <Typography variant="body2" sx={{ color: "rgba(255,255,255,0.85)" }}>{f.text}</Typography>
               </Box>
             ))}
           </Box>
@@ -125,24 +149,25 @@ const LoginPage = () => {
       {/* ── Right panel ── */}
       <Box
         sx={{
-          flex: { xs: 1, md: "0 0 440px" },
+          flex: { xs: 1, md: "0 0 520px" },
           display: "flex",
           flexDirection: "column",
           justifyContent: "center",
           alignItems: "center",
           px: { xs: 3, sm: 6 },
           py: 6,
-          bgcolor: "#fafafa",
         }}
       >
         {/* Mobile logo */}
-        <Box sx={{ display: { xs: "flex", md: "none" }, alignItems: "center", gap: 1, mb: 5 }}>
-          <School sx={{ fontSize: 28, color: "primary.main" }} />
-          <Typography variant="h6" fontWeight={700}>EduConsult ERP</Typography>
+        <Box sx={{ display: { xs: "flex", md: "none" }, alignItems: "center", gap: 1.5, mb: 5 }}>
+          <Box sx={{ width: 44, height: 44, borderRadius: "50%", bgcolor: "secondary.main", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 800, fontSize: 20 }}>
+            E
+          </Box>
+          <Typography variant="h6" fontWeight={600}>EduConsult ERP</Typography>
         </Box>
 
-        <Box sx={{ width: "100%", maxWidth: 360 }}>
-          <Typography variant="h4" fontWeight={700} gutterBottom>
+        <Box sx={{ width: "100%", maxWidth: 380 }}>
+          <Typography sx={{ fontSize: "2.4rem", fontWeight: 600, letterSpacing: "-0.035em", color: "text.secondary", lineHeight: 1.1, mb: 1 }}>
             Welcome back
           </Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 4 }}>
@@ -150,42 +175,47 @@ const LoginPage = () => {
           </Typography>
 
           {error && (
-            <Alert severity="error" sx={{ mb: 3, borderRadius: 2 }}>
+            <Alert severity="error" sx={{ mb: 3 }}>
               {error}
             </Alert>
           )}
 
           <form onSubmit={handleSubmit(onSubmit)}>
-            <Typography variant="caption" fontWeight={600} color="text.secondary" sx={{ display: "block", mb: 0.5, textTransform: "uppercase", letterSpacing: 0.8 }}>
+            <Typography variant="body2" component="label" htmlFor="login-email" sx={fieldLabel}>
               Email address
             </Typography>
             <TextField
+              id="login-email"
               fullWidth
               placeholder="you@example.com"
               type="email"
               {...register("email")}
               error={!!errors.email}
               helperText={errors.email?.message}
-              sx={{ mb: 3 }}
-              InputProps={{ sx: { borderRadius: 2, bgcolor: "#fff" } }}
+              sx={{ mb: 2.5, ...pillField }}
             />
 
-            <Typography variant="caption" fontWeight={600} color="text.secondary" sx={{ display: "block", mb: 0.5, textTransform: "uppercase", letterSpacing: 0.8 }}>
+            <Typography variant="body2" component="label" htmlFor="login-password" sx={fieldLabel}>
               Password
             </Typography>
             <TextField
+              id="login-password"
               fullWidth
               placeholder="••••••••"
               type={showPassword ? "text" : "password"}
               {...register("password")}
               error={!!errors.password}
               helperText={errors.password?.message}
-              sx={{ mb: 4 }}
+              sx={{ mb: 4, ...pillField }}
               InputProps={{
-                sx: { borderRadius: 2, bgcolor: "#fff" },
                 endAdornment: (
                   <InputAdornment position="end">
-                    <IconButton onClick={() => setShowPassword(!showPassword)} edge="end" size="small">
+                    <IconButton
+                      onClick={() => setShowPassword(!showPassword)}
+                      edge="end"
+                      size="small"
+                      aria-label={showPassword ? "Hide password" : "Show password"}
+                    >
                       {showPassword ? <VisibilityOff fontSize="small" /> : <Visibility fontSize="small" />}
                     </IconButton>
                   </InputAdornment>
@@ -200,13 +230,11 @@ const LoginPage = () => {
               size="large"
               disabled={loading}
               sx={{
-                borderRadius: 2,
-                py: 1.5,
-                fontWeight: 700,
+                height: 52,
+                fontWeight: 600,
                 fontSize: "1rem",
-                textTransform: "none",
-                boxShadow: "0 4px 14px rgba(25,118,210,0.4)",
-                "&:hover": { boxShadow: "0 6px 20px rgba(25,118,210,0.5)" },
+                boxShadow: "0 10px 24px rgba(209,59,83,0.35)",
+                "&:hover": { boxShadow: "0 12px 28px rgba(209,59,83,0.45)" },
               }}
             >
               {loading ? (
@@ -221,7 +249,7 @@ const LoginPage = () => {
           </form>
         </Box>
 
-        <Typography variant="caption" color="text.disabled" sx={{ mt: "auto", pt: 6 }}>
+        <Typography variant="caption" color="text.secondary" sx={{ mt: "auto", pt: 6 }}>
           © {new Date().getFullYear()} EduConsult ERP. All rights reserved.
         </Typography>
       </Box>

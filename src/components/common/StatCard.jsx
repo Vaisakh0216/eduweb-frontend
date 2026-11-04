@@ -1,5 +1,7 @@
-import { Card, CardContent, Box, Typography, Avatar } from '@mui/material';
+import { Card, CardContent, Box, Typography } from '@mui/material';
+import { NorthEast, SouthEast } from '@mui/icons-material';
 
+// variant: "default" (white), "dark" (ink highlight card), "accent" (crimson)
 const StatCard = ({
   title,
   value,
@@ -8,66 +10,99 @@ const StatCard = ({
   color = 'primary',
   trend,
   trendLabel,
+  variant = 'default',
 }) => {
-  const colorMap = {
-    primary: { bg: '#e3f2fd', main: '#1976d2' },
-    success: { bg: '#e8f5e9', main: '#2e7d32' },
-    warning: { bg: '#fff3e0', main: '#ed6c02' },
-    error: { bg: '#ffebee', main: '#d32f2f' },
-    info: { bg: '#e1f5fe', main: '#0288d1' },
-    secondary: { bg: '#f3e5f5', main: '#9c27b0' },
-  };
-
-  const colors = colorMap[color] || colorMap.primary;
+  const isDark = variant === 'dark';
+  const isAccent = variant === 'accent';
+  const inverted = isDark || isAccent;
 
   return (
-    <Card sx={{ height: '100%' }}>
+    <Card
+      sx={{
+        height: '100%',
+        ...(inverted && {
+          bgcolor: isDark ? 'secondary.main' : 'primary.main',
+          borderColor: 'transparent',
+          color: '#fff',
+          boxShadow: isDark
+            ? '0 10px 30px rgba(21,21,21,0.25)'
+            : '0 10px 30px rgba(209,59,83,0.3)',
+        }),
+      }}
+    >
       <CardContent>
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-          <Box>
-            <Typography variant="body2" color="text.secondary" gutterBottom>
-              {title}
-            </Typography>
-            <Typography variant="h4" fontWeight="bold" sx={{ mb: 0.5 }}>
-              {value}
-            </Typography>
-            {subtitle && (
-              <Typography variant="caption" color="text.secondary">
-                {subtitle}
-              </Typography>
-            )}
-            {trend !== undefined && (
-              <Box sx={{ display: 'flex', alignItems: 'center', mt: 1 }}>
-                <Typography
-                  variant="body2"
-                  sx={{
-                    color: trend >= 0 ? 'success.main' : 'error.main',
-                    fontWeight: 500,
-                  }}
-                >
-                  {trend >= 0 ? '+' : ''}{trend}%
-                </Typography>
-                {trendLabel && (
-                  <Typography variant="caption" color="text.secondary" sx={{ ml: 0.5 }}>
-                    {trendLabel}
-                  </Typography>
-                )}
-              </Box>
-            )}
-          </Box>
+        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 1 }}>
+          <Typography
+            variant="body2"
+            sx={{ color: inverted ? 'rgba(255,255,255,0.65)' : 'text.secondary', fontWeight: 500 }}
+          >
+            {title}
+          </Typography>
           {icon && (
-            <Avatar
+            <Box
               sx={{
-                bgcolor: colors.bg,
-                color: colors.main,
-                width: 48,
-                height: 48,
+                width: 36,
+                height: 36,
+                flexShrink: 0,
+                borderRadius: '50%',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                bgcolor: inverted ? 'rgba(255,255,255,0.14)' : `${color}.50`,
+                color: inverted ? '#fff' : `${color}.main`,
+                '& svg': { fontSize: 18 },
               }}
             >
               {icon}
-            </Avatar>
+            </Box>
           )}
         </Box>
+        <Typography
+          sx={{
+            mt: 1.5,
+            fontSize: '1.65rem',
+            fontWeight: 700,
+            letterSpacing: '-0.03em',
+            lineHeight: 1.15,
+            fontVariantNumeric: 'tabular-nums',
+          }}
+        >
+          {value}
+        </Typography>
+        {subtitle && (
+          <Typography
+            variant="caption"
+            sx={{ color: inverted ? 'rgba(255,255,255,0.65)' : 'text.secondary' }}
+          >
+            {subtitle}
+          </Typography>
+        )}
+        {trend !== undefined && (
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mt: 1.25 }}>
+            <Box
+              sx={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 0.25,
+                px: 1,
+                py: 0.25,
+                borderRadius: 999,
+                fontSize: '0.75rem',
+                fontWeight: 600,
+                bgcolor: trend >= 0 ? 'success.50' : 'primary.main',
+                color: trend >= 0 ? 'success.dark' : '#fff',
+              }}
+            >
+              {trend >= 0 ? <NorthEast sx={{ fontSize: 12 }} /> : <SouthEast sx={{ fontSize: 12 }} />}
+              {Math.abs(trend)}%
+            </Box>
+            {trendLabel && (
+              <Typography variant="caption" color="text.secondary">
+                {trendLabel}
+              </Typography>
+            )}
+          </Box>
+        )}
       </CardContent>
     </Card>
   );

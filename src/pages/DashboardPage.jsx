@@ -33,7 +33,8 @@ import {
   LocationOn,
   ExpandMore,
   ExpandLess,
-  AccountBalanceWallet,
+  NorthEast,
+  SouthEast,
 } from "@mui/icons-material";
 import {
   LineChart,
@@ -55,8 +56,88 @@ import StatCard from "../components/common/StatCard";
 import { dashboardService, branchService } from "../api/services";
 import { useAuth } from "../context/AuthContext";
 import { formatCurrency } from "../utils/formatters";
+import { tokens } from "../theme";
 
-const COLORS = ["#4caf50", "#ff9800", "#f44336"];
+// Confirmed / Pending (hatched) / Cancelled
+const COLORS = [tokens.ink, "url(#hatch)", tokens.crimson];
+
+const chartAxis = {
+  axisLine: false,
+  tickLine: false,
+  tick: { fill: tokens.muted, fontSize: 12 },
+};
+
+const chartTooltip = {
+  contentStyle: {
+    borderRadius: 12,
+    border: `1px solid ${tokens.line}`,
+    boxShadow: "0 8px 24px rgba(21,21,21,0.08)",
+  },
+  cursor: { fill: "rgba(21,21,21,0.03)" },
+};
+
+// Diagonal stripes used for "pending" values, as in the reference design
+const HatchPattern = () => (
+  <defs>
+    <pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="8" height="8" fill="#E4E1E1" />
+      <line x1="0" y1="0" x2="0" y2="8" stroke="#C9C5C5" strokeWidth="4" />
+    </pattern>
+  </defs>
+);
+
+const SectionTitle = ({ children }) => (
+  <Typography sx={{ fontSize: "1.1rem", fontWeight: 600, letterSpacing: "-0.01em", mb: 1.5 }}>
+    {children}
+  </Typography>
+);
+
+const Pill = ({ children }) => (
+  <Box
+    sx={{
+      display: "inline-flex",
+      alignItems: "center",
+      gap: 0.25,
+      px: 1.25,
+      py: 0.5,
+      borderRadius: 999,
+      bgcolor: "primary.main",
+      color: "#fff",
+      fontWeight: 600,
+      fontSize: "0.9rem",
+    }}
+  >
+    {children}
+  </Box>
+);
+
+const BigAmount = ({ value }) => {
+  const [whole, fraction] = new Intl.NumberFormat("en-IN", {
+    style: "currency",
+    currency: "INR",
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })
+    .format(value)
+    .split(".");
+  return (
+    <Typography
+      component="span"
+      sx={{
+        fontSize: { xs: "2.4rem", md: "3.2rem" },
+        fontWeight: 700,
+        letterSpacing: "-0.045em",
+        lineHeight: 1,
+        fontVariantNumeric: "tabular-nums",
+      }}
+    >
+      {whole}
+      <Box component="span" sx={{ color: "text.disabled" }}>
+        .{fraction}
+      </Box>
+    </Typography>
+  );
+};
 
 const DashboardPage = () => {
   const { user, isSuperAdmin, isStaff } = useAuth();
@@ -145,6 +226,22 @@ const DashboardPage = () => {
     );
   }
 
+  const serviceTotal = stats?.serviceRevenue?.total || 0;
+  const commissionTotal = stats?.consultantCommission?.total || 0;
+  const projectedProfit = serviceTotal - commissionTotal;
+  const projectedMargin = serviceTotal ? (projectedProfit / serviceTotal) * 100 : 0;
+  const netProfit = stats?.financial?.businessProfit?.netProfit || 0;
+
+  const cashItems = [
+    { label: "Cash in hand", value: stats?.cashInHand || 0, icon: <Payment /> },
+    { label: "Cash in bank", value: stats?.cashInBank || 0, icon: <AccountBalance /> },
+  ];
+  const closingBalance = cashItems.reduce((sum, c) => sum + c.value, 0);
+
+  const pillInputs = {
+    "& .MuiOutlinedInput-root": { borderRadius: 999, bgcolor: "background.paper" },
+  };
+
   return (
     <Box>
       <PageHeader
@@ -158,216 +255,204 @@ const DashboardPage = () => {
               key={b._id}
               icon={<LocationOn fontSize="small" />}
               label={b.name}
-              size="small"
-              color="primary"
               variant="outlined"
+              sx={{ height: 40, px: 0.5 }}
             />
           ))}
       </PageHeader>
 
       {/* Filters */}
-      <Card sx={{ mb: 3 }}>
-        <CardContent>
-          <Box
-            sx={{
-              display: "flex",
-              gap: 2,
-              flexWrap: "wrap",
-              alignItems: "center",
-            }}
+      <Box
+        sx={{
+          display: "flex",
+          gap: 1.5,
+          flexWrap: "wrap",
+          alignItems: "center",
+          mb: 4,
+          ...pillInputs,
+        }}
+      >
+        {(isSuperAdmin || user?.branches?.length > 1) && (
+          <FormControl size="small" sx={{ minWidth: 200 }}>
+            <InputLabel>Branch</InputLabel>
+            <Select
+              value={filters.branchId}
+              onChange={(e) =>
+                setFilters({ ...filters, branchId: e.target.value })
+              }
+              label="Branch"
+            >
+              <MenuItem value="">All Branches</MenuItem>
+              {branches.map((branch) => (
+                <MenuItem key={branch._id} value={branch._id}>
+                  {branch.name}
+                </MenuItem>
+              ))}
+            </Select>
+          </FormControl>
+        )}
+        <FormControl size="small" sx={{ minWidth: 160 }}>
+          <InputLabel>Academic Year</InputLabel>
+          <Select
+            value={filters.academicYear}
+            onChange={(e) =>
+              setFilters({ ...filters, academicYear: e.target.value })
+            }
+            label="Academic Year"
           >
-            {(isSuperAdmin || user?.branches?.length > 1) && (
-              <FormControl size="small" sx={{ minWidth: 200 }}>
-                <InputLabel>Branch</InputLabel>
-                <Select
-                  value={filters.branchId}
-                  onChange={(e) =>
-                    setFilters({ ...filters, branchId: e.target.value })
-                  }
-                  label="Branch"
-                >
-                  <MenuItem value="">All Branches</MenuItem>
-                  {branches.map((branch) => (
-                    <MenuItem key={branch._id} value={branch._id}>
-                      {branch.name}
-                    </MenuItem>
-                  ))}
-                </Select>
-              </FormControl>
-            )}
-            <FormControl size="small" sx={{ minWidth: 160 }}>
-              <InputLabel>Academic Year</InputLabel>
-              <Select
-                value={filters.academicYear}
-                onChange={(e) =>
-                  setFilters({ ...filters, academicYear: e.target.value })
-                }
-                label="Academic Year"
-              >
-                <MenuItem value="">All Years</MenuItem>
-                {academicYears.map((year) => (
-                  <MenuItem key={year} value={year}>
-                    {year}
-                  </MenuItem>
-                ))}
-              </Select>
-            </FormControl>
-            <DatePicker
-              label="Start Date"
-              value={filters.startDate}
-              onChange={(date) => setFilters({ ...filters, startDate: date })}
-              format="dd/MM/yyyy"
-              slotProps={{ textField: { size: "small", sx: { width: 160 } } }}
-            />
-            <DatePicker
-              label="End Date"
-              value={filters.endDate}
-              onChange={(date) => setFilters({ ...filters, endDate: date })}
-              format="dd/MM/yyyy"
-              slotProps={{ textField: { size: "small", sx: { width: 160 } } }}
-            />
-          </Box>
-        </CardContent>
-      </Card>
+            <MenuItem value="">All Years</MenuItem>
+            {academicYears.map((year) => (
+              <MenuItem key={year} value={year}>
+                {year}
+              </MenuItem>
+            ))}
+          </Select>
+        </FormControl>
+        <DatePicker
+          label="Start Date"
+          value={filters.startDate}
+          onChange={(date) => setFilters({ ...filters, startDate: date })}
+          format="dd/MM/yyyy"
+          slotProps={{ textField: { size: "small", sx: { width: 170 } } }}
+        />
+        <DatePicker
+          label="End Date"
+          value={filters.endDate}
+          onChange={(date) => setFilters({ ...filters, endDate: date })}
+          format="dd/MM/yyyy"
+          slotProps={{ textField: { size: "small", sx: { width: 170 } } }}
+        />
+        {loading && <CircularProgress size={20} sx={{ ml: 1 }} />}
+      </Box>
 
       {/* Financial Stats - hidden for staff */}
       {!isStaff && (
         <>
-          {/* Business Performance (Projected) */}
-          <Box sx={{ mb: 1 }}>
-            <Typography
-              variant="subtitle2"
-              color="text.secondary"
-              fontWeight="bold"
-              sx={{ textTransform: "uppercase", letterSpacing: 1 }}
-            >
-              Business Performance (Projected)
-            </Typography>
-          </Box>
-          <Card sx={{ mb: 3, border: "1px solid", borderColor: "divider" }}>
-            <CardContent>
-              {/* <Typography variant="caption" color="text.secondary" sx={{ display: "block", mb: 2 }}>
-                Total Service Revenue − Total Commission = Projected Gross Profit
-              </Typography> */}
-              <Grid container spacing={3} alignItems="center">
-                <Grid item xs={12} sm={4}>
-                  <Box
-                    sx={{
-                      textAlign: "center",
-                      p: 1.5,
-                      bgcolor: "success.50",
-                      borderRadius: 1,
-                      border: "1px solid",
-                      borderColor: "success.200",
-                    }}
-                  >
-                    <Typography
-                      variant="caption"
-                      color="text.secondary"
-                      display="block"
-                      gutterBottom
-                    >
-                      Total Service Revenue
-                    </Typography>
-                    <Typography
-                      variant="h6"
-                      fontWeight="bold"
-                      color="success.main"
-                    >
-                      {formatCurrency(stats?.serviceRevenue?.total || 0)}
-                    </Typography>
-                  </Box>
-                </Grid>
-                <Grid item xs={12} sm={4}>
-                  <Box
-                    sx={{
-                      textAlign: "center",
-                      p: 1.5,
-                      bgcolor: "warning.50",
-                      borderRadius: 1,
-                      border: "1px solid",
-                      borderColor: "warning.200",
-                    }}
-                  >
-                    <Typography
-                      variant="caption"
-                      color="text.secondary"
-                      display="block"
-                      gutterBottom
-                    >
-                      Total Commission
-                    </Typography>
-                    <Typography
-                      variant="h6"
-                      fontWeight="bold"
-                      color="warning.main"
-                    >
-                      {formatCurrency(stats?.consultantCommission?.total || 0)}
-                    </Typography>
-                  </Box>
-                </Grid>
-                <Grid item xs={12} sm={4}>
-                  <Box
-                    sx={{
-                      textAlign: "center",
-                      p: 1.5,
-                      bgcolor:
-                        (stats?.serviceRevenue?.total || 0) -
-                          (stats?.consultantCommission?.total || 0) >=
-                        0
-                          ? "primary.50"
-                          : "error.50",
-                      borderRadius: 1,
-                      border: "1px solid",
-                      borderColor:
-                        (stats?.serviceRevenue?.total || 0) -
-                          (stats?.consultantCommission?.total || 0) >=
-                        0
-                          ? "primary.200"
-                          : "error.200",
-                    }}
-                  >
-                    <Typography
-                      variant="caption"
-                      color="text.secondary"
-                      display="block"
-                      gutterBottom
-                    >
-                      Projected Gross Profit
-                    </Typography>
-                    <Typography
-                      variant="h6"
-                      fontWeight="bold"
-                      color={
-                        (stats?.serviceRevenue?.total || 0) -
-                          (stats?.consultantCommission?.total || 0) >=
-                        0
-                          ? "primary.main"
-                          : "error.main"
-                      }
-                    >
-                      {formatCurrency(
-                        (stats?.serviceRevenue?.total || 0) -
-                          (stats?.consultantCommission?.total || 0)
-                      )}
-                    </Typography>
-                  </Box>
-                </Grid>
+          {/* Projected gross profit hero */}
+          <Grid container spacing={3} alignItems="stretch" sx={{ mb: 3 }}>
+            <Grid item xs={12} lg={5}>
+              <Typography sx={{ fontSize: "1.25rem", fontWeight: 600, mb: 1 }}>
+                Projected gross profit
+              </Typography>
+              <Box sx={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 1.5 }}>
+                <BigAmount value={projectedProfit} />
+                <Pill>
+                  {projectedMargin >= 0 ? (
+                    <NorthEast sx={{ fontSize: 14 }} />
+                  ) : (
+                    <SouthEast sx={{ fontSize: 14 }} />
+                  )}
+                  {Math.abs(projectedMargin).toFixed(1)}%
+                </Pill>
+                <Pill>{formatCurrency(commissionTotal)}</Pill>
+              </Box>
+              <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5 }}>
+                Service revenue {formatCurrency(serviceTotal)} − commission{" "}
+                {formatCurrency(commissionTotal)}
+              </Typography>
+            </Grid>
+            <Grid item xs={12} lg={7}>
+              <Grid container spacing={2} sx={{ height: "100%" }}>
+            <Grid item xs={12} sm={4}>
+              <StatCard
+                title="Service revenue"
+                value={formatCurrency(serviceTotal)}
+                subtitle={`${formatCurrency(stats?.serviceRevenue?.received || 0)} received`}
+              />
+            </Grid>
+            <Grid item xs={12} sm={4}>
+              <StatCard
+                title="Total commission"
+                value={formatCurrency(commissionTotal)}
+                subtitle={`${formatCurrency(stats?.consultantCommission?.paid || 0)} paid`}
+              />
+            </Grid>
+            <Grid item xs={12} sm={4}>
+              <StatCard
+                variant={netProfit >= 0 ? "dark" : "accent"}
+                title="Net profit (actual)"
+                value={formatCurrency(netProfit)}
+                icon={<AccountBalance />}
+              />
+            </Grid>
               </Grid>
-            </CardContent>
-          </Card>
+            </Grid>
+          </Grid>
+
+          {/* Cash position strip */}
+          <Box sx={{ display: "flex", gap: 1.5, flexWrap: "wrap", mb: 5 }}>
+            {cashItems.map((c) => (
+              <Box
+                key={c.label}
+                sx={{
+                  flex: "1 1 260px",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 1.5,
+                  pl: 0.75,
+                  pr: 2.5,
+                  py: 0.75,
+                  borderRadius: 999,
+                  bgcolor: "background.paper",
+                  border: "1px solid",
+                  borderColor: "divider",
+                }}
+              >
+                <Box
+                  sx={{
+                    width: 36,
+                    height: 36,
+                    borderRadius: "50%",
+                    bgcolor: "secondary.main",
+                    color: "#fff",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    "& svg": { fontSize: 18 },
+                  }}
+                >
+                  {c.icon}
+                </Box>
+                <Box sx={{ minWidth: 0 }}>
+                  <Typography variant="caption" color="text.secondary" display="block" lineHeight={1.2}>
+                    {c.label}
+                  </Typography>
+                  <Typography fontWeight={600} sx={{ fontVariantNumeric: "tabular-nums" }}>
+                    {formatCurrency(c.value)}
+                  </Typography>
+                </Box>
+                <Typography color="text.secondary" sx={{ ml: "auto" }}>
+                  {closingBalance
+                    ? `${((c.value / closingBalance) * 100).toFixed(2)}%`
+                    : "—"}
+                </Typography>
+              </Box>
+            ))}
+            <Box
+              sx={{
+                flex: "1 1 260px",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: 1.5,
+                px: 2.5,
+                py: 1.25,
+                borderRadius: 999,
+                bgcolor: "secondary.main",
+                color: "#fff",
+              }}
+            >
+              <Typography variant="body2" sx={{ color: "rgba(255,255,255,0.7)" }}>
+                Total closing balance
+              </Typography>
+              <Typography fontWeight={700} sx={{ fontVariantNumeric: "tabular-nums" }}>
+                {formatCurrency(closingBalance)}
+              </Typography>
+            </Box>
+          </Box>
 
           {/* Business Profit */}
-          <Box sx={{ mb: 1 }}>
-            <Typography
-              variant="subtitle2"
-              color="text.secondary"
-              fontWeight="bold"
-              sx={{ textTransform: "uppercase", letterSpacing: 1 }}
-            >
-              Business Profit(ACTUAL)
-            </Typography>
-          </Box>
+          <SectionTitle>Business profit (actual)</SectionTitle>
           <Grid container spacing={3} sx={{ mb: 3 }}>
             {/* Row 1: Service Revenue → Gross Profit */}
             <Grid item xs={12} sm={4}>
@@ -445,26 +530,13 @@ const DashboardPage = () => {
                   stats?.financial?.businessProfit?.netProfit || 0
                 )}
                 icon={<AccountBalance />}
-                color={
-                  (stats?.financial?.businessProfit?.netProfit || 0) >= 0
-                    ? "primary"
-                    : "error"
-                }
+                variant={netProfit >= 0 ? "dark" : "accent"}
               />
             </Grid>
           </Grid>
 
           {/* Fee Management */}
-          <Box sx={{ mb: 1 }}>
-            <Typography
-              variant="subtitle2"
-              color="text.secondary"
-              fontWeight="bold"
-              sx={{ textTransform: "uppercase", letterSpacing: 1 }}
-            >
-              Fee Management
-            </Typography>
-          </Box>
+          <SectionTitle>Fee management</SectionTitle>
           <Grid container spacing={3} sx={{ mb: 3 }}>
             <Grid item xs={12} sm={4}>
               <StatCard
@@ -508,17 +580,8 @@ const DashboardPage = () => {
             <Grid item xs={12} sm={6}>
               <Card>
                 <CardContent>
-                  <Typography
-                    variant="subtitle2"
-                    color="text.secondary"
-                    fontWeight="bold"
-                    sx={{
-                      textTransform: "uppercase",
-                      letterSpacing: 1,
-                      mb: 1.5,
-                    }}
-                  >
-                    Service Revenue
+                  <Typography fontWeight={600} sx={{ mb: 1.5 }}>
+                    Service revenue
                   </Typography>
                   <Box
                     sx={{
@@ -572,17 +635,8 @@ const DashboardPage = () => {
             <Grid item xs={12} sm={6}>
               <Card>
                 <CardContent>
-                  <Typography
-                    variant="subtitle2"
-                    color="text.secondary"
-                    fontWeight="bold"
-                    sx={{
-                      textTransform: "uppercase",
-                      letterSpacing: 1,
-                      mb: 1.5,
-                    }}
-                  >
-                    Consultant Commission
+                  <Typography fontWeight={600} sx={{ mb: 1.5 }}>
+                    Consultant commission
                   </Typography>
                   <Box
                     sx={{
@@ -637,47 +691,8 @@ const DashboardPage = () => {
             </Grid>
           </Grid>
 
-          {/* Cash positions */}
-          <Grid container spacing={3} sx={{ mb: 3 }}>
-            <Grid item xs={12} sm={4}>
-              <StatCard
-                title="Cash in Hand"
-                value={formatCurrency(stats?.cashInHand || 0)}
-                icon={<Payment />}
-                color="info"
-              />
-            </Grid>
-            <Grid item xs={12} sm={4}>
-              <StatCard
-                title="Cash in Bank"
-                value={formatCurrency(stats?.cashInBank || 0)}
-                icon={<AccountBalance />}
-                color="secondary"
-              />
-            </Grid>
-            <Grid item xs={12} sm={4}>
-              <StatCard
-                title="Total Closing Balance"
-                value={formatCurrency(
-                  (stats?.cashInHand || 0) + (stats?.cashInBank || 0)
-                )}
-                icon={<AccountBalance />}
-                color="success"
-              />
-            </Grid>
-          </Grid>
-
           {/* Loans & Capital */}
-          <Box sx={{ mb: 1 }}>
-            <Typography
-              variant="subtitle2"
-              color="text.secondary"
-              fontWeight="bold"
-              sx={{ textTransform: "uppercase", letterSpacing: 1 }}
-            >
-              Loans & Capital
-            </Typography>
-          </Box>
+          <SectionTitle>Loans & capital</SectionTitle>
           <Grid container spacing={3} sx={{ mb: 2 }}>
             <Grid item xs={12} sm={4}>
               <Card sx={{ border: "1px solid", borderColor: "warning.200" }}>
@@ -1073,7 +1088,7 @@ const DashboardPage = () => {
             title="Total Admissions"
             value={stats?.admissions?.total || 0}
             icon={<People />}
-            color="primary"
+            variant="accent"
           />
         </Grid>
         <Grid item xs={12} sm={6} md={3}>
@@ -1168,24 +1183,32 @@ const DashboardPage = () => {
                 <Box sx={{ height: 300 }}>
                   <ResponsiveContainer width="100%" height="100%">
                     <LineChart data={monthlyTrend}>
-                      <CartesianGrid strokeDasharray="3 3" />
-                      <XAxis dataKey="monthName" />
-                      <YAxis />
-                      <Tooltip formatter={(value) => formatCurrency(value)} />
-                      <Legend />
+                      <CartesianGrid vertical={false} stroke={tokens.line} />
+                      <XAxis dataKey="monthName" {...chartAxis} />
+                      <YAxis {...chartAxis} width={70} />
+                      <Tooltip
+                        formatter={(value) => formatCurrency(value)}
+                        {...chartTooltip}
+                      />
+                      <Legend iconType="circle" iconSize={8} />
                       <Line
                         type="monotone"
                         dataKey="income"
                         name="Income"
-                        stroke="#4caf50"
-                        strokeWidth={2}
+                        stroke={tokens.crimson}
+                        strokeWidth={2.5}
+                        dot={false}
+                        activeDot={{ r: 5 }}
                       />
                       <Line
                         type="monotone"
                         dataKey="expense"
                         name="Expense"
-                        stroke="#f44336"
+                        stroke={tokens.ink}
                         strokeWidth={2}
+                        strokeDasharray="5 4"
+                        dot={false}
+                        activeDot={{ r: 5 }}
                       />
                     </LineChart>
                   </ResponsiveContainer>
@@ -1205,14 +1228,16 @@ const DashboardPage = () => {
               <Box sx={{ height: 300 }}>
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
+                    <HatchPattern />
                     <Pie
                       data={admissionPieData}
                       cx="50%"
                       cy="50%"
-                      innerRadius={60}
+                      innerRadius={64}
                       outerRadius={100}
-                      fill="#8884d8"
-                      paddingAngle={5}
+                      paddingAngle={4}
+                      cornerRadius={8}
+                      stroke="none"
                       dataKey="value"
                       label={({ name, percent }) =>
                         `${name} ${(percent * 100).toFixed(0)}%`
@@ -1225,7 +1250,7 @@ const DashboardPage = () => {
                         />
                       ))}
                     </Pie>
-                    <Tooltip />
+                    <Tooltip {...chartTooltip} />
                   </PieChart>
                 </ResponsiveContainer>
               </Box>
@@ -1242,15 +1267,16 @@ const DashboardPage = () => {
               </Typography>
               <Box sx={{ height: 300 }}>
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={admissionTrend}>
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="monthName" />
-                    <YAxis />
-                    <Tooltip />
-                    <Legend />
-                    <Bar dataKey="confirmed" name="Confirmed" fill="#4caf50" />
-                    <Bar dataKey="pending" name="Pending" fill="#ff9800" />
-                    <Bar dataKey="cancelled" name="Cancelled" fill="#f44336" />
+                  <BarChart data={admissionTrend} barGap={4}>
+                    <HatchPattern />
+                    <CartesianGrid vertical={false} stroke={tokens.line} />
+                    <XAxis dataKey="monthName" {...chartAxis} />
+                    <YAxis {...chartAxis} allowDecimals={false} />
+                    <Tooltip {...chartTooltip} />
+                    <Legend iconType="circle" iconSize={8} />
+                    <Bar dataKey="confirmed" name="Confirmed" fill={COLORS[0]} radius={[8, 8, 0, 0]} maxBarSize={22} />
+                    <Bar dataKey="pending" name="Pending" fill={COLORS[1]} radius={[8, 8, 0, 0]} maxBarSize={22} />
+                    <Bar dataKey="cancelled" name="Cancelled" fill={COLORS[2]} radius={[8, 8, 0, 0]} maxBarSize={22} />
                   </BarChart>
                 </ResponsiveContainer>
               </Box>

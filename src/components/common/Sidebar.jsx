@@ -2,128 +2,64 @@ import { useState, useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
   Box,
+  ButtonBase,
   Collapse,
   Drawer,
-  List,
-  ListItem,
-  ListItemButton,
-  ListItemIcon,
-  ListItemText,
+  IconButton,
+  Tooltip,
   Typography,
   useTheme,
   useMediaQuery,
 } from "@mui/material";
-import {
-  Dashboard as DashboardIcon,
-  People as PeopleIcon,
-  Business as BusinessIcon,
-  School as SchoolIcon,
-  MenuBook as MenuBookIcon,
-  Assignment as AssignmentIcon,
-  Payment as PaymentIcon,
-  Receipt as ReceiptIcon,
-  Book as BookIcon,
-  AccountBalance as AccountBalanceIcon,
-  ReceiptLong as VoucherIcon,
-  SupportAgent as AgentIcon,
-  Wallet as WalletIcon,
-  ExpandLess,
-  ExpandMore,
-  SpaceDashboard as OverviewIcon,
-  WorkOutline as OperationsIcon,
-  LibraryBooks as MastersIcon,
-  AccountBalanceWallet as AccountsIcon,
-  AdminPanelSettings as AdminIcon,
-} from "@mui/icons-material";
+import { KeyboardArrowDown, Logout } from "@mui/icons-material";
 import { useAuth } from "../../context/AuthContext";
+import { tokens } from "../../theme";
+import { useNavGroups, isPathActive } from "./navConfig";
 import Logo from "../../assets/Logo.png";
+
+const RAIL_WIDTH = 88;
+
+const RailButton = ({ active, title, onClick, children }) => (
+  <Tooltip title={title} placement="right">
+    <ButtonBase
+      onClick={onClick}
+      sx={{
+        width: 52,
+        height: 52,
+        borderRadius: "50%",
+        bgcolor: active ? "primary.main" : "background.paper",
+        color: active ? "#fff" : "text.primary",
+        boxShadow: active
+          ? "0 6px 16px rgba(209,59,83,0.35)"
+          : "0 1px 2px rgba(21,21,21,0.06)",
+        transition: "all .2s",
+        "&:hover": { bgcolor: active ? "primary.dark" : "#fff", transform: "translateY(-1px)" },
+        "& svg": { fontSize: 22 },
+      }}
+    >
+      {children}
+    </ButtonBase>
+  </Tooltip>
+);
 
 const Sidebar = ({ drawerWidth, mobileOpen, onDrawerToggle }) => {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down("md"));
   const location = useLocation();
   const navigate = useNavigate();
-  const { user, isSuperAdmin, isAdmin, isStaff } = useAuth();
-
-  const groups = [
-    {
-      key: "overview",
-      label: "Overview",
-      icon: <OverviewIcon fontSize="small" />,
-      items: [
-        { text: "Dashboard", icon: <DashboardIcon />, path: "/dashboard", superAdminOnly: true },
-      ],
-    },
-    {
-      key: "operations",
-      label: "Operations",
-      icon: <OperationsIcon fontSize="small" />,
-      items: [
-        { text: "Admissions", icon: <AssignmentIcon />, path: "/admissions", staffVisible: true },
-        { text: "Payments", icon: <PaymentIcon />, path: "/payments" },
-        { text: "Agent Payments", icon: <ReceiptIcon />, path: "/agent-payments", superAdminOnly: true },
-      ],
-    },
-    {
-      key: "masters",
-      label: "Masters",
-      icon: <MastersIcon fontSize="small" />,
-      superAdminOnly: true,
-      items: [
-        { text: "Agents", icon: <AgentIcon />, path: "/agents", superAdminOnly: true },
-        { text: "Colleges", icon: <SchoolIcon />, path: "/colleges", superAdminOnly: true },
-        { text: "Courses", icon: <MenuBookIcon />, path: "/courses", superAdminOnly: true },
-      ],
-    },
-    {
-      key: "accounts",
-      label: "Accounts",
-      icon: <AccountsIcon fontSize="small" />,
-      items: [
-        { text: "Daybook", icon: <BookIcon />, path: "/daybook" },
-        { text: "Cashbook", icon: <AccountBalanceIcon />, path: "/cashbook" },
-        { text: "Petty Cash", icon: <WalletIcon />, path: "/petty-cash", staffVisible: true },
-        { text: "Vouchers", icon: <VoucherIcon />, path: "/vouchers" },
-      ],
-    },
-    {
-      key: "administration",
-      label: "Administration",
-      icon: <AdminIcon fontSize="small" />,
-      superAdminOnly: true,
-      items: [
-        { text: "Users", icon: <PeopleIcon />, path: "/users", superAdminOnly: true },
-        { text: "Branches", icon: <BusinessIcon />, path: "/branches", superAdminOnly: true },
-      ],
-    },
-  ];
-
-  const isItemVisible = (item) => {
-    if (item.superAdminOnly && !isSuperAdmin) return false;
-    if (item.adminOnly && !isSuperAdmin && !isAdmin) return false;
-    if (isStaff && !isSuperAdmin && !isAdmin && !item.staffVisible) return false;
-    return true;
-  };
-
-  const visibleGroups = groups
-    .filter((g) => {
-      if (g.superAdminOnly && !isSuperAdmin) return false;
-      return g.items.some(isItemVisible);
-    })
-    .map((g) => ({ ...g, items: g.items.filter(isItemVisible) }));
+  const { user, logout } = useAuth();
+  const visibleGroups = useNavGroups();
 
   // Determine which group contains the active route
   const activeGroupKey = visibleGroups.find((g) =>
-    g.items.some(
-      (item) =>
-        location.pathname === item.path ||
-        (item.path !== "/dashboard" && location.pathname.startsWith(item.path))
-    )
+    g.items.some((item) => isPathActive(location.pathname, item.path))
   )?.key;
 
-  const [openGroups, setOpenGroups] = useState({});
+  const [openGroups, setOpenGroups] = useState(() =>
+    Object.fromEntries(visibleGroups.map((g) => [g.key, true]))
+  );
 
-  // Auto-expand the group that contains the active route
+  // Make sure the group containing the active route is expanded
   useEffect(() => {
     if (activeGroupKey) {
       setOpenGroups((prev) => ({ ...prev, [activeGroupKey]: true }));
@@ -139,121 +75,167 @@ const Sidebar = ({ drawerWidth, mobileOpen, onDrawerToggle }) => {
     if (isMobile) onDrawerToggle();
   };
 
-  const drawerContent = (
-    <Box sx={{ height: "100%", display: "flex", flexDirection: "column" }}>
-      {/* Logo */}
+  const rail = (
+    <Box
+      sx={{
+        width: RAIL_WIDTH,
+        flexShrink: 0,
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        py: 3,
+        gap: 2,
+      }}
+    >
       <Box
         sx={{
-          p: 2,
+          width: 52,
+          height: 52,
+          borderRadius: "50%",
+          bgcolor: "secondary.main",
+          color: "#fff",
           display: "flex",
+          alignItems: "center",
           justifyContent: "center",
-          borderBottom: "1px solid",
-          borderColor: "divider",
+          fontWeight: 800,
+          fontSize: 22,
+          mb: 2,
         }}
       >
-        <img src={Logo} width="150px" height="40px" />
+        E
       </Box>
 
-      {/* Navigation */}
-      <List sx={{ flex: 1, pt: 1, overflowY: "auto" }}>
+      {visibleGroups.map((group) => (
+        <RailButton
+          key={group.key}
+          title={group.label}
+          active={group.key === activeGroupKey}
+          onClick={() => handleNavigation(group.items[0].path)}
+        >
+          {group.icon}
+        </RailButton>
+      ))}
+
+      <Box sx={{ flex: 1 }} />
+      <Tooltip title="Logout" placement="right">
+        <IconButton
+          onClick={logout}
+          sx={{ width: 44, height: 44, bgcolor: "background.paper", color: "text.secondary" }}
+        >
+          <Logout fontSize="small" />
+        </IconButton>
+      </Tooltip>
+    </Box>
+  );
+
+  const panel = (
+    <Box
+      sx={{
+        flex: 1,
+        minWidth: 0,
+        display: "flex",
+        flexDirection: "column",
+        py: 3,
+        pr: 2,
+        pl: 1,
+      }}
+    >
+      {/* Workspace */}
+      <Box sx={{ height: 52, display: "flex", alignItems: "center", mb: 2, px: 1 }}>
+        <img src={Logo} alt="EduConsult" style={{ height: 34, maxWidth: "100%", objectFit: "contain" }} />
+      </Box>
+
+      {/* Navigation tree */}
+      <Box sx={{ flex: 1, overflowY: "auto", px: 1 }}>
         {visibleGroups.map((group) => {
           const isOpen = !!openGroups[group.key];
-          const isGroupActive = group.key === activeGroupKey;
-
           return (
-            <Box key={group.key}>
-              {/* Group header */}
-              <ListItem disablePadding sx={{ px: 1 }}>
-                <ListItemButton
-                  onClick={() => toggleGroup(group.key)}
+            <Box key={group.key} sx={{ mb: 1 }}>
+              <ButtonBase
+                onClick={() => toggleGroup(group.key)}
+                sx={{
+                  width: "100%",
+                  justifyContent: "space-between",
+                  py: 1,
+                  borderRadius: 2,
+                  fontWeight: 600,
+                  fontSize: "0.95rem",
+                  color: "text.primary",
+                }}
+              >
+                {group.label}
+                <KeyboardArrowDown
                   sx={{
-                    borderRadius: 2,
-                    mb: 0.5,
-                    backgroundColor: isGroupActive && !isOpen ? "primary.50" : "transparent",
-                    "&:hover": { backgroundColor: "action.hover" },
+                    fontSize: 18,
+                    color: "text.secondary",
+                    transform: isOpen ? "rotate(180deg)" : "none",
+                    transition: "transform .2s",
                   }}
-                >
-                  <ListItemIcon
-                    sx={{
-                      minWidth: 36,
-                      color: isGroupActive ? "primary.main" : "text.secondary",
-                    }}
-                  >
-                    {group.icon}
-                  </ListItemIcon>
-                  <ListItemText
-                    primary={group.label}
-                    primaryTypographyProps={{
-                      fontSize: "0.8rem",
-                      fontWeight: 600,
-                      color: isGroupActive ? "primary.main" : "text.secondary",
-                      textTransform: "uppercase",
-                      letterSpacing: "0.05em",
-                    }}
-                  />
-                  {isOpen ? (
-                    <ExpandLess sx={{ fontSize: 18, color: "text.secondary" }} />
-                  ) : (
-                    <ExpandMore sx={{ fontSize: 18, color: "text.secondary" }} />
-                  )}
-                </ListItemButton>
-              </ListItem>
+                />
+              </ButtonBase>
 
-              {/* Sub-items */}
-              <Collapse in={isOpen} timeout="auto" unmountOnExit>
-                <List disablePadding>
+              <Collapse in={isOpen} timeout="auto">
+                <Box sx={{ ml: 0.5, pl: 2, borderLeft: `1.5px solid ${tokens.line}` }}>
                   {group.items.map((item) => {
-                    const isActive =
-                      location.pathname === item.path ||
-                      (item.path !== "/dashboard" &&
-                        location.pathname.startsWith(item.path));
-
+                    const isActive = isPathActive(location.pathname, item.path);
                     return (
-                      <ListItem key={item.text} disablePadding sx={{ pl: 2, pr: 1 }}>
-                        <ListItemButton
-                          onClick={() => handleNavigation(item.path)}
-                          sx={{
-                            borderRadius: 2,
-                            mb: 0.5,
-                            pl: 1.5,
-                            backgroundColor: isActive ? "primary.main" : "transparent",
-                            color: isActive ? "white" : "text.primary",
-                            "&:hover": {
-                              backgroundColor: isActive ? "primary.dark" : "action.hover",
-                            },
-                            "& .MuiListItemIcon-root": {
-                              color: isActive ? "white" : "text.secondary",
-                            },
-                          }}
-                        >
-                          <ListItemIcon sx={{ minWidth: 36 }}>{item.icon}</ListItemIcon>
-                          <ListItemText
-                            primary={item.text}
-                            primaryTypographyProps={{
-                              fontSize: "0.875rem",
-                              fontWeight: isActive ? 600 : 400,
-                            }}
-                          />
-                        </ListItemButton>
-                      </ListItem>
+                      <ButtonBase
+                        key={item.path}
+                        onClick={() => handleNavigation(item.path)}
+                        sx={{
+                          position: "relative",
+                          width: "100%",
+                          justifyContent: "flex-start",
+                          py: 0.85,
+                          fontSize: "0.92rem",
+                          fontWeight: isActive ? 600 : 500,
+                          color: isActive ? "primary.main" : "#3A3738",
+                          borderRadius: 2,
+                          transition: "color .15s",
+                          "&:hover": { color: isActive ? "primary.main" : "text.primary" },
+                          // marker on the tree line for the active item
+                          "&::before": isActive
+                            ? {
+                                content: '""',
+                                position: "absolute",
+                                left: -18,
+                                top: "50%",
+                                width: 3,
+                                height: 18,
+                                mt: "-9px",
+                                borderRadius: 2,
+                                bgcolor: "primary.main",
+                              }
+                            : {},
+                        }}
+                      >
+                        {item.text}
+                      </ButtonBase>
                     );
                   })}
-                </List>
+                </Box>
               </Collapse>
             </Box>
           );
         })}
-      </List>
+      </Box>
 
       {/* User info */}
-      <Box sx={{ p: 2, borderTop: "1px solid", borderColor: "divider" }}>
-        <Typography variant="body2" fontWeight="medium">
+      <Box sx={{ px: 1, pt: 2 }}>
+        <Typography variant="body2" fontWeight={600} noWrap>
           {user?.fullName || `${user?.firstName} ${user?.lastName}`}
         </Typography>
-        <Typography variant="caption" color="text.secondary">
-          {user?.role?.replace("_", " ")?.toUpperCase()}
+        <Typography variant="caption" color="text.secondary" sx={{ textTransform: "capitalize" }}>
+          {user?.role?.replace("_", " ")}
         </Typography>
       </Box>
+    </Box>
+  );
+
+  const drawerContent = (
+    <Box sx={{ height: "100%", display: "flex", bgcolor: tokens.canvas }}>
+      {rail}
+      {panel}
     </Box>
   );
 
@@ -267,7 +249,7 @@ const Sidebar = ({ drawerWidth, mobileOpen, onDrawerToggle }) => {
         ModalProps={{ keepMounted: true }}
         sx={{
           display: { xs: "block", md: "none" },
-          "& .MuiDrawer-paper": { boxSizing: "border-box", width: drawerWidth },
+          "& .MuiDrawer-paper": { boxSizing: "border-box", width: drawerWidth, borderRadius: 0 },
         }}
       >
         {drawerContent}
@@ -278,12 +260,7 @@ const Sidebar = ({ drawerWidth, mobileOpen, onDrawerToggle }) => {
         variant="permanent"
         sx={{
           display: { xs: "none", md: "block" },
-          "& .MuiDrawer-paper": {
-            boxSizing: "border-box",
-            width: drawerWidth,
-            borderRight: "1px solid",
-            borderColor: "divider",
-          },
+          "& .MuiDrawer-paper": { boxSizing: "border-box", width: drawerWidth, borderRadius: 0 },
         }}
         open
       >

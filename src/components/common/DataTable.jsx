@@ -7,7 +7,6 @@ import {
   TableRow,
   TablePagination,
   Paper,
-  Box,
   Typography,
   CircularProgress,
   TableSortLabel,
@@ -35,15 +34,17 @@ const DataTable = ({
 
   if (loading) {
     return (
-      <Box sx={{ display: "flex", justifyContent: "center", py: 4 }}>
-        <CircularProgress />
-      </Box>
+      <Paper elevation={1} sx={{ display: "flex", justifyContent: "center", py: 6 }}>
+        <CircularProgress size={32} />
+      </Paper>
     );
   }
 
   return (
-    <Paper sx={{ width: "100%", overflow: "hidden" }}>
-      <TableContainer sx={{ maxHeight: maxHeight || "calc(100vh - 350px)" }}>
+    <Paper elevation={1} sx={{ width: "100%", overflow: "hidden" }}>
+      <TableContainer
+        sx={{ maxHeight: maxHeight || "calc(100vh - 350px)", borderRadius: 0 }}
+      >
         <Table stickyHeader={stickyHeader} size="small">
           <TableHead>
             <TableRow>
@@ -54,7 +55,6 @@ const DataTable = ({
                   sx={{
                     minWidth: column.minWidth,
                     width: column.width,
-                    fontWeight: 600,
                     whiteSpace: "nowrap",
                   }}
                 >

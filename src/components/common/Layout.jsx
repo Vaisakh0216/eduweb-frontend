@@ -1,14 +1,13 @@
 import { useState } from 'react';
 import { Outlet } from 'react-router-dom';
-import { Box, useMediaQuery, useTheme } from '@mui/material';
+import { Box } from '@mui/material';
 import Sidebar from './Sidebar';
 import Header from './Header';
+import { tokens } from '../../theme';
 
-const DRAWER_WIDTH = 260;
+const DRAWER_WIDTH = 320;
 
 const Layout = () => {
-  const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down('md'));
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const handleDrawerToggle = () => {
@@ -16,7 +15,7 @@ const Layout = () => {
   };
 
   return (
-    <Box sx={{ display: 'flex', minHeight: '100vh' }}>
+    <Box sx={{ display: 'flex', minHeight: '100vh', bgcolor: tokens.canvas }}>
       <Sidebar
         drawerWidth={DRAWER_WIDTH}
         mobileOpen={mobileOpen}
@@ -26,13 +25,23 @@ const Layout = () => {
         component="main"
         sx={{
           flexGrow: 1,
+          minWidth: 0,
           width: { md: `calc(100% - ${DRAWER_WIDTH}px)` },
           minHeight: '100vh',
-          backgroundColor: 'background.default',
+          display: 'flex',
+          flexDirection: 'column',
         }}
       >
         <Header onMenuClick={handleDrawerToggle} />
-        <Box sx={{ p: 3 }}>
+        <Box
+          sx={{
+            flex: 1,
+            bgcolor: 'background.default',
+            borderTopLeftRadius: { xs: 24, md: tokens.radius.panel },
+            borderTopRightRadius: { xs: 24, md: 0 },
+            p: { xs: 2, sm: 3, md: 4 },
+          }}
+        >
           <Outlet />
         </Box>
       </Box>
