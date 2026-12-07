@@ -78,7 +78,7 @@ const LoginPage = () => {
     color: "text.secondary",
   };
   const pillField = {
-    "& .MuiOutlinedInput-root": { borderRadius: 999, height: 52, px: 1, bgcolor: "#fff" },
+    "& .MuiOutlinedInput-root": { borderRadius: "10px", height: 52, px: 1, bgcolor: "#fff" },
   };
 
   return (
@@ -91,32 +91,33 @@ const LoginPage = () => {
           flexDirection: "column",
           justifyContent: "space-between",
           p: 6,
-          bgcolor: "secondary.main",
-          borderRadius: `${tokens.radius.panel}px`,
+          bgcolor: tokens.blue,
+          color: tokens.blueDeep,
+          borderRadius: "20px",
           position: "relative",
           overflow: "hidden",
         }}
       >
         {/* decorative rings */}
-        <Box sx={{ position: "absolute", top: -140, right: -140, width: 420, height: 420, borderRadius: "50%", border: "70px solid", borderColor: "primary.main", opacity: 0.9 }} />
-        <Box sx={{ position: "absolute", bottom: -160, left: -100, width: 380, height: 380, borderRadius: "50%", background: "rgba(255,255,255,0.04)" }} />
+        <Box sx={{ position: "absolute", top: -140, right: -140, width: 420, height: 420, borderRadius: "50%", border: "70px solid", borderColor: "rgba(255,255,255,0.55)" }} />
+        <Box sx={{ position: "absolute", bottom: -160, left: -100, width: 380, height: 380, borderRadius: "50%", background: "rgba(255,255,255,0.35)" }} />
 
         <Box sx={{ position: "relative", zIndex: 1, display: "flex", alignItems: "center", gap: 1.5 }}>
-          <Box sx={{ width: 48, height: 48, borderRadius: "50%", bgcolor: "#fff", color: "secondary.main", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 800, fontSize: 22 }}>
+          <Box sx={{ width: 48, height: 48, borderRadius: "50%", bgcolor: "#fff", color: tokens.blueDeep, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 800, fontSize: 22 }}>
             E
           </Box>
-          <Typography variant="h6" fontWeight={600} color="#fff">
+          <Typography variant="h6" fontWeight={600} color={tokens.blueDeep}>
             EduConsult ERP
           </Typography>
         </Box>
 
         <Box sx={{ position: "relative", zIndex: 1 }}>
-          <Typography sx={{ fontSize: "3rem", fontWeight: 700, color: "#fff", lineHeight: 1.05, letterSpacing: "-0.04em", mb: 2 }}>
+          <Typography sx={{ fontSize: "3rem", fontWeight: 700, color: tokens.blueDeep, lineHeight: 1.05, letterSpacing: "-0.04em", mb: 2 }}>
             Your complete
             <br />
-            <Box component="span" sx={{ color: "rgba(255,255,255,0.45)" }}>education CRM</Box>
+            <Box component="span" sx={{ color: tokens.blueMain }}>education CRM</Box>
           </Typography>
-          <Typography variant="body1" sx={{ color: "rgba(255,255,255,0.65)", mb: 5, maxWidth: 380 }}>
+          <Typography variant="body1" sx={{ color: "rgba(29,78,137,0.75)", mb: 5, maxWidth: 380 }}>
             Streamline admissions, finances, and branch operations — all in one place.
           </Typography>
 
@@ -132,14 +133,14 @@ const LoginPage = () => {
                   pr: 2,
                   py: 0.75,
                   borderRadius: 999,
-                  bgcolor: "rgba(255,255,255,0.08)",
-                  color: "#fff",
+                  bgcolor: "rgba(255,255,255,0.5)",
+                  color: tokens.blueDeep,
                 }}
               >
-                <Box sx={{ width: 30, height: 30, borderRadius: "50%", bgcolor: "#fff", color: "secondary.main", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                <Box sx={{ width: 30, height: 30, borderRadius: "50%", bgcolor: "#fff", color: tokens.blueDeep, display: "flex", alignItems: "center", justifyContent: "center" }}>
                   {f.icon}
                 </Box>
-                <Typography variant="body2" sx={{ color: "rgba(255,255,255,0.85)" }}>{f.text}</Typography>
+                <Typography variant="body2" sx={{ color: tokens.blueDeep }}>{f.text}</Typography>
               </Box>
             ))}
           </Box>
@@ -160,14 +161,14 @@ const LoginPage = () => {
       >
         {/* Mobile logo */}
         <Box sx={{ display: { xs: "flex", md: "none" }, alignItems: "center", gap: 1.5, mb: 5 }}>
-          <Box sx={{ width: 44, height: 44, borderRadius: "50%", bgcolor: "secondary.main", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 800, fontSize: 20 }}>
+          <Box sx={{ width: 44, height: 44, borderRadius: "50%", bgcolor: tokens.blue, color: tokens.blueDeep, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 800, fontSize: 20 }}>
             E
           </Box>
           <Typography variant="h6" fontWeight={600}>EduConsult ERP</Typography>
         </Box>
 
         <Box sx={{ width: "100%", maxWidth: 380 }}>
-          <Typography sx={{ fontSize: "2.4rem", fontWeight: 600, letterSpacing: "-0.035em", color: "text.secondary", lineHeight: 1.1, mb: 1 }}>
+          <Typography sx={{ fontSize: "2.4rem", fontWeight: 600, letterSpacing: "-0.035em", color: "text.primary", lineHeight: 1.1, mb: 1 }}>
             Welcome back
           </Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 4 }}>
@@ -233,8 +234,8 @@ const LoginPage = () => {
                 height: 52,
                 fontWeight: 600,
                 fontSize: "1rem",
-                boxShadow: "0 10px 24px rgba(209,59,83,0.35)",
-                "&:hover": { boxShadow: "0 12px 28px rgba(209,59,83,0.45)" },
+                boxShadow: "none",
+                "&:hover": { boxShadow: "none" },
               }}
             >
               {loading ? (

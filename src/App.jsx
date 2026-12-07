@@ -20,6 +20,7 @@ import CashbookPage from './pages/CashbookPage';
 import PettyCashPage from './pages/PettyCashPage';
 import VouchersPage from './pages/VouchersPage';
 import VoucherPrintPage from './pages/VoucherPrintPage';
+import GocPage from './pages/GocPage';
 import Loading from './components/common/Loading';
 
 function App() {
@@ -68,6 +69,9 @@ function App() {
         
         {/* Vouchers */}
         <Route path="/vouchers" element={<VouchersPage />} />
+
+        {/* GOC - Super Admin only */}
+        <Route path="/goc" element={<GocPage />} />
       </Route>
       
       {/* Voucher Print - Separate layout */}

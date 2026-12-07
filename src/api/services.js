@@ -164,3 +164,16 @@ export const dashboardService = {
   getAdmissionTrend: (params) => api.get('/dashboard/admission-trend', { params }),
   getPaymentTrend: (params) => api.get('/dashboard/payment-trend', { params }),
 };
+
+// GOC (profit pool)
+export const gocService = {
+  getSummary: (params) => api.get('/goc/summary', { params }),
+  sync: () => api.post('/goc/sync'),
+  getContributions: (params) => api.get('/goc/contributions', { params }),
+  recordTransfer: (id, data) => api.post(`/goc/contributions/${id}/transfer`, data),
+  reverseTransfer: (id) => api.delete(`/goc/contributions/${id}/transfer`),
+  getDistributions: () => api.get('/goc/distributions'),
+  getDistributionById: (id) => api.get(`/goc/distributions/${id}`),
+  createDistribution: (data) => api.post('/goc/distributions', data),
+  deleteDistribution: (id) => api.delete(`/goc/distributions/${id}`),
+};

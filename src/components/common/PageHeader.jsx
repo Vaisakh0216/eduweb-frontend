@@ -13,7 +13,7 @@ const PageHeader = ({
   children,
 }) => {
   return (
-    <Box sx={{ mb: 4 }}>
+    <Box sx={{ mb: 3 }}>
       {breadcrumbs.length > 0 && (
         <Breadcrumbs separator={<ChevronRight sx={{ fontSize: 16 }} />} sx={{ mb: 1.5 }}>
           {breadcrumbs.map((crumb, index) => {
@@ -42,7 +42,7 @@ const PageHeader = ({
         sx={{
           display: 'flex',
           justifyContent: 'space-between',
-          alignItems: 'flex-end',
+          alignItems: 'center',
           flexWrap: 'wrap',
           gap: 2,
         }}
@@ -51,11 +51,11 @@ const PageHeader = ({
           <Typography
             component="h1"
             sx={{
-              fontSize: { xs: '1.9rem', md: '2.6rem' },
-              fontWeight: 600,
-              letterSpacing: '-0.035em',
-              lineHeight: 1.1,
-              color: 'text.secondary',
+              fontSize: { xs: '1.6rem', md: '1.9rem' },
+              fontWeight: 500,
+              letterSpacing: '-0.02em',
+              lineHeight: 1.15,
+              color: 'text.primary',
             }}
           >
             {title}
@@ -72,7 +72,8 @@ const PageHeader = ({
           {actionLabel && (
             <Button
               variant="contained"
-              color="secondary"
+              color="primary"
+              size="large"
               startIcon={actionIcon}
               onClick={onActionClick}
               disabled={actionDisabled}

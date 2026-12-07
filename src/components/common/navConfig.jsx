@@ -1,59 +1,62 @@
 import {
-  SpaceDashboardOutlined as OverviewIcon,
-  WorkOutline as OperationsIcon,
-  LibraryBooksOutlined as MastersIcon,
-  AccountBalanceWalletOutlined as AccountsIcon,
-  AdminPanelSettingsOutlined as AdminIcon,
+  HomeOutlined,
+  SchoolOutlined,
+  PaymentsOutlined,
+  HandshakeOutlined,
+  PeopleOutline,
+  AccountBalanceOutlined,
+  MenuBookOutlined,
+  ReceiptLongOutlined,
+  MenuBook,
+  SavingsOutlined,
+  ConfirmationNumberOutlined,
+  PieChartOutline,
+  ManageAccountsOutlined,
+  StoreOutlined,
 } from "@mui/icons-material";
 import { useAuth } from "../../context/AuthContext";
 
+// Flat, icon-led navigation grouped into a few plain sections.
+// The first group has no label, like the main links in the design.
 const groups = [
   {
-    key: "overview",
-    label: "Overview",
-    icon: <OverviewIcon />,
-    items: [{ text: "Dashboard", path: "/dashboard", superAdminOnly: true }],
-  },
-  {
-    key: "operations",
-    label: "Operations",
-    icon: <OperationsIcon />,
+    key: "main",
+    label: "",
     items: [
-      { text: "Admissions", path: "/admissions", staffVisible: true },
-      { text: "Payments", path: "/payments" },
-      { text: "Agent Payments", path: "/agent-payments", superAdminOnly: true },
-    ],
-  },
-  {
-    key: "masters",
-    label: "Masters",
-    icon: <MastersIcon />,
-    superAdminOnly: true,
-    items: [
-      { text: "Agents", path: "/agents", superAdminOnly: true },
-      { text: "Colleges", path: "/colleges", superAdminOnly: true },
-      { text: "Courses", path: "/courses", superAdminOnly: true },
+      { text: "Dashboard", path: "/dashboard", icon: <HomeOutlined />, superAdminOnly: true },
+      { text: "Admissions", path: "/admissions", icon: <SchoolOutlined />, staffVisible: true },
+      { text: "Payments", path: "/payments", icon: <PaymentsOutlined /> },
+      { text: "Agent Payments", path: "/agent-payments", icon: <HandshakeOutlined />, superAdminOnly: true },
     ],
   },
   {
     key: "accounts",
     label: "Accounts",
-    icon: <AccountsIcon />,
     items: [
-      { text: "Daybook", path: "/daybook" },
-      { text: "Cashbook", path: "/cashbook" },
-      { text: "Petty Cash", path: "/petty-cash", staffVisible: true },
-      { text: "Vouchers", path: "/vouchers" },
+      { text: "Daybook", path: "/daybook", icon: <MenuBookOutlined /> },
+      { text: "Cashbook", path: "/cashbook", icon: <MenuBook /> },
+      { text: "Petty Cash", path: "/petty-cash", icon: <SavingsOutlined />, staffVisible: true },
+      { text: "Vouchers", path: "/vouchers", icon: <ConfirmationNumberOutlined /> },
+      { text: "GOC", path: "/goc", icon: <PieChartOutline />, superAdminOnly: true },
+    ],
+  },
+  {
+    key: "masters",
+    label: "Masters",
+    superAdminOnly: true,
+    items: [
+      { text: "Agents", path: "/agents", icon: <PeopleOutline />, superAdminOnly: true },
+      { text: "Colleges", path: "/colleges", icon: <AccountBalanceOutlined />, superAdminOnly: true },
+      { text: "Courses", path: "/courses", icon: <ReceiptLongOutlined />, superAdminOnly: true },
     ],
   },
   {
     key: "administration",
-    label: "Administration",
-    icon: <AdminIcon />,
+    label: "Settings",
     superAdminOnly: true,
     items: [
-      { text: "Users", path: "/users", superAdminOnly: true },
-      { text: "Branches", path: "/branches", superAdminOnly: true },
+      { text: "Users", path: "/users", icon: <ManageAccountsOutlined />, superAdminOnly: true },
+      { text: "Branches", path: "/branches", icon: <StoreOutlined />, superAdminOnly: true },
     ],
   },
 ];

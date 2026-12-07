@@ -5,7 +5,7 @@ import Sidebar from './Sidebar';
 import Header from './Header';
 import { tokens } from '../../theme';
 
-const DRAWER_WIDTH = 320;
+const DRAWER_WIDTH = 260;
 
 const Layout = () => {
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -15,7 +15,7 @@ const Layout = () => {
   };
 
   return (
-    <Box sx={{ display: 'flex', minHeight: '100vh', bgcolor: tokens.canvas }}>
+    <Box sx={{ display: 'flex', minHeight: '100vh', bgcolor: tokens.surface }}>
       <Sidebar
         drawerWidth={DRAWER_WIDTH}
         mobileOpen={mobileOpen}
@@ -33,15 +33,7 @@ const Layout = () => {
         }}
       >
         <Header onMenuClick={handleDrawerToggle} />
-        <Box
-          sx={{
-            flex: 1,
-            bgcolor: 'background.default',
-            borderTopLeftRadius: { xs: 24, md: tokens.radius.panel },
-            borderTopRightRadius: { xs: 24, md: 0 },
-            p: { xs: 2, sm: 3, md: 4 },
-          }}
-        >
+        <Box sx={{ flex: 1, bgcolor: 'background.default', p: { xs: 2, sm: 3, md: 4 } }}>
           <Outlet />
         </Box>
       </Box>

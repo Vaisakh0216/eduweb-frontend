@@ -1,17 +1,27 @@
 import { createTheme, alpha } from '@mui/material/styles';
 
-// Design tokens — warm neutral canvas, crimson accent, ink-black highlights
+// Design tokens — white panels, soft beige band, light blue actions
 export const tokens = {
-  canvas: '#EDEBEB', // app background behind the panels
-  surface: '#F7F6F6', // main content panel
+  canvas: '#FFFFFF', // sidebar + app background
+  surface: '#FFFFFF', // main content area
+  band: '#F4F4EF', // soft beige band behind header / highlights
   card: '#FFFFFF',
-  ink: '#151515',
-  muted: '#8E8A8B',
-  line: '#ECE9E9',
-  crimson: '#D13B53',
-  crimsonDark: '#B32D44',
-  crimsonSoft: '#FBE9EC',
-  radius: { card: 20, panel: 32, pill: 999 },
+  ink: '#141414',
+  muted: '#7A7A75',
+  line: '#E6E6E3',
+  hover: '#F2F2F0',
+  // light blue accent — used for buttons, active states and highlight cards
+  blue: '#D4E6FB',
+  blueHover: '#C0DAF8',
+  blueSoft: '#EAF3FD',
+  blueDeep: '#1D4E89', // text/icons placed on blue
+  blueMid: '#6FA8EC', // charts
+  blueMain: '#3A7BD5', // focus rings, links
+  // kept for compatibility: secondary accent used in charts
+  crimson: '#A3A39C',
+  crimsonDark: '#6E6E68',
+  crimsonSoft: '#F2F2F0',
+  radius: { card: 14, panel: 0, pill: 999, control: 10 },
 };
 
 const shades = (main, light, dark, soft) => ({
@@ -28,8 +38,8 @@ const shades = (main, light, dark, soft) => ({
 const theme = createTheme({
   palette: {
     mode: 'light',
-    primary: shades(tokens.crimson, '#E0687C', tokens.crimsonDark, tokens.crimsonSoft),
-    secondary: shades(tokens.ink, '#3A3A3A', '#000000', '#F1F0F0'),
+    primary: shades(tokens.blueMain, tokens.blueMid, tokens.blueDeep, tokens.blueSoft),
+    secondary: shades(tokens.blueMain, tokens.blueMid, tokens.blueDeep, tokens.blueSoft),
     success: shades('#2F9E6B', '#4DBB88', '#237A52', '#E8F5EE'),
     warning: shades('#E08A1E', '#F0A646', '#B86E12', '#FDF2E3'),
     error: shades('#D13B53', '#E0687C', '#B32D44', '#FBE9EC'),
@@ -46,7 +56,7 @@ const theme = createTheme({
     divider: tokens.line,
     action: {
       hover: alpha(tokens.ink, 0.04),
-      selected: alpha(tokens.crimson, 0.08),
+      selected: tokens.blueSoft,
     },
   },
   typography: {
@@ -61,7 +71,7 @@ const theme = createTheme({
     button: { textTransform: 'none', fontWeight: 500 },
   },
   shape: {
-    borderRadius: 12,
+    borderRadius: 10,
   },
   shadows: [
     'none',
@@ -79,11 +89,22 @@ const theme = createTheme({
       defaultProps: { disableElevation: true },
       styleOverrides: {
         root: {
-          borderRadius: tokens.radius.pill,
-          padding: '8px 18px',
+          borderRadius: tokens.radius.control,
+          padding: '8px 16px',
+          fontWeight: 500,
         },
-        sizeSmall: { padding: '5px 14px' },
-        sizeLarge: { padding: '12px 24px' },
+        sizeSmall: { padding: '5px 12px' },
+        sizeLarge: { padding: '12px 22px' },
+        containedPrimary: {
+          backgroundColor: tokens.blue,
+          color: tokens.blueDeep,
+          '&:hover': { backgroundColor: tokens.blueHover },
+        },
+        containedSecondary: {
+          backgroundColor: tokens.blue,
+          color: tokens.blueDeep,
+          '&:hover': { backgroundColor: tokens.blueHover },
+        },
         outlined: {
           borderColor: tokens.line,
           backgroundColor: tokens.card,
@@ -91,8 +112,8 @@ const theme = createTheme({
           '&:hover': { borderColor: '#D9D5D5', backgroundColor: '#FAFAFA' },
         },
         outlinedPrimary: {
-          color: tokens.crimson,
-          borderColor: alpha(tokens.crimson, 0.35),
+          color: tokens.blueDeep,
+          borderColor: tokens.blue,
         },
         text: { '&:hover': { backgroundColor: alpha(tokens.ink, 0.04) } },
       },
@@ -108,7 +129,7 @@ const theme = createTheme({
         root: {
           borderRadius: tokens.radius.card,
           border: `1px solid ${tokens.line}`,
-          boxShadow: '0 1px 2px rgba(21,21,21,0.03)',
+          boxShadow: 'none',
         },
       },
     },
@@ -123,13 +144,13 @@ const theme = createTheme({
         outlined: { borderColor: tokens.line },
         elevation1: {
           border: `1px solid ${tokens.line}`,
-          boxShadow: '0 1px 2px rgba(21,21,21,0.03)',
+          boxShadow: 'none',
         },
       },
     },
     MuiDialog: {
       styleOverrides: {
-        paper: { borderRadius: 24, border: 'none' },
+        paper: { borderRadius: 16, border: 'none' },
       },
     },
     MuiDialogTitle: {
@@ -142,12 +163,12 @@ const theme = createTheme({
     },
     MuiMenu: {
       styleOverrides: {
-        paper: { borderRadius: 16, border: `1px solid ${tokens.line}` },
+        paper: { borderRadius: 12, border: `1px solid ${tokens.line}`, boxShadow: '0 8px 24px rgba(20,20,20,0.08)' },
       },
     },
     MuiMenuItem: {
       styleOverrides: {
-        root: { borderRadius: 10, margin: '2px 6px', fontSize: '0.9rem' },
+        root: { borderRadius: 8, margin: '2px 6px', fontSize: '0.9rem' },
       },
     },
     MuiPopover: {
@@ -162,12 +183,12 @@ const theme = createTheme({
     MuiOutlinedInput: {
       styleOverrides: {
         root: {
-          borderRadius: 12,
+          borderRadius: tokens.radius.control,
           backgroundColor: tokens.card,
           '& .MuiOutlinedInput-notchedOutline': { borderColor: tokens.line },
           '&:hover .MuiOutlinedInput-notchedOutline': { borderColor: '#D3CFCF' },
           '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
-            borderColor: tokens.ink,
+            borderColor: tokens.blueMain,
             borderWidth: 1,
           },
         },
@@ -175,12 +196,12 @@ const theme = createTheme({
     },
     MuiInputLabel: {
       styleOverrides: {
-        root: { '&.Mui-focused': { color: tokens.ink } },
+        root: { '&.Mui-focused': { color: tokens.blueMain } },
       },
     },
     MuiChip: {
       styleOverrides: {
-        root: { borderRadius: tokens.radius.pill, fontWeight: 500 },
+        root: { borderRadius: 8, fontWeight: 500 },
         filled: ({ ownerState, theme: t }) => {
           const c = ownerState.color;
           if (!c || c === 'default') {
@@ -205,15 +226,15 @@ const theme = createTheme({
           fontWeight: 500,
           fontSize: '0.8rem',
           color: tokens.muted,
-          backgroundColor: tokens.card,
+          backgroundColor: tokens.band,
         },
-        stickyHeader: { backgroundColor: tokens.card },
+        stickyHeader: { backgroundColor: tokens.band },
       },
     },
     MuiTableRow: {
       styleOverrides: {
         root: {
-          '&.MuiTableRow-hover:hover': { backgroundColor: '#FAF9F9' },
+          '&.MuiTableRow-hover:hover': { backgroundColor: '#FAFAF8' },
         },
       },
     },
@@ -237,14 +258,14 @@ const theme = createTheme({
       styleOverrides: {
         root: {
           backgroundColor: tokens.card,
-          borderRadius: tokens.radius.pill,
+          borderRadius: tokens.radius.control,
           border: `1px solid ${tokens.line}`,
           padding: 3,
           gap: 2,
         },
         grouped: {
           border: 'none !important',
-          borderRadius: `${tokens.radius.pill}px !important`,
+          borderRadius: '8px !important',
         },
       },
     },
@@ -255,8 +276,8 @@ const theme = createTheme({
           padding: '5px 14px',
           color: tokens.ink,
           '&.Mui-selected, &.Mui-selected:hover': {
-            backgroundColor: tokens.ink,
-            color: '#fff',
+            backgroundColor: tokens.blue,
+            color: tokens.blueDeep,
           },
         },
       },
@@ -277,13 +298,13 @@ const theme = createTheme({
     },
     MuiLinearProgress: {
       styleOverrides: {
-        root: { borderRadius: 999, height: 6, backgroundColor: '#F1F0F0' },
+        root: { borderRadius: 999, height: 6, backgroundColor: tokens.hover },
         bar: { borderRadius: 999 },
       },
     },
     MuiDrawer: {
       styleOverrides: {
-        paper: { borderRight: 'none', backgroundColor: tokens.canvas },
+        paper: { borderRight: `1px solid ${tokens.line}`, backgroundColor: tokens.canvas },
       },
     },
   },

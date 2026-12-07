@@ -9,20 +9,17 @@ import {
   Typography,
   Menu,
   MenuItem,
-  Avatar,
   Divider,
   ListItemIcon,
 } from "@mui/material";
 import {
   Menu as MenuIcon,
   Search as SearchIcon,
-  AccountCircle,
+  PersonOutline,
   Logout,
-  Settings,
-  KeyboardArrowDown,
 } from "@mui/icons-material";
 import { useAuth } from "../../context/AuthContext";
-import { getInitials } from "../../utils/formatters";
+import { tokens } from "../../theme";
 import { useNavGroups } from "./navConfig";
 
 const Header = ({ onMenuClick }) => {
@@ -33,21 +30,10 @@ const Header = ({ onMenuClick }) => {
   const [query, setQuery] = useState("");
 
   const pages = navGroups.flatMap((g) =>
-    g.items.map((item) => ({ ...item, group: g.label }))
+    g.items.map((item) => ({ ...item, group: g.label || "Main" }))
   );
 
-  const handleMenuOpen = (event) => {
-    setAnchorEl(event.currentTarget);
-  };
-
-  const handleMenuClose = () => {
-    setAnchorEl(null);
-  };
-
-  const handleLogout = () => {
-    handleMenuClose();
-    logout();
-  };
+  const handleMenuClose = () => setAnchorEl(null);
 
   return (
     <Box
@@ -55,20 +41,17 @@ const Header = ({ onMenuClick }) => {
       sx={{
         display: "flex",
         alignItems: "center",
-        gap: 2,
-        px: { xs: 2, md: 0 },
-        pr: { md: 4 },
-        py: 3,
+        gap: { xs: 1, md: 3 },
+        px: { xs: 2, sm: 3, md: 4 },
+        py: 2.5,
+        bgcolor: tokens.band,
       }}
     >
-      <IconButton
-        onClick={onMenuClick}
-        sx={{ display: { md: "none" }, bgcolor: "background.paper" }}
-      >
+      <IconButton onClick={onMenuClick} sx={{ display: { md: "none" } }}>
         <MenuIcon />
       </IconButton>
 
-      {/* Quick page search */}
+      {/* Jump to any page */}
       <Autocomplete
         options={pages}
         groupBy={(o) => o.group}
@@ -83,26 +66,21 @@ const Header = ({ onMenuClick }) => {
           }
         }}
         blurOnSelect
-        sx={{ flex: 1, maxWidth: 520 }}
+        sx={{ flex: 1, maxWidth: 480 }}
         renderInput={(params) => (
           <Box
             ref={params.InputProps.ref}
-            sx={{
-              display: "flex",
-              alignItems: "center",
-              gap: 1.5,
-              height: 52,
-              px: 2.5,
-              borderRadius: 999,
-              bgcolor: "background.paper",
-              boxShadow: "0 1px 2px rgba(21,21,21,0.04)",
-            }}
+            sx={{ display: "flex", alignItems: "center", gap: 1.5, height: 44 }}
           >
-            <SearchIcon sx={{ color: "text.secondary" }} />
+            <SearchIcon sx={{ color: tokens.ink }} />
             <InputBase
               inputProps={params.inputProps}
-              placeholder={'Try searching "admissions"'}
-              sx={{ flex: 1, fontSize: "0.95rem" }}
+              placeholder="Search pages..."
+              sx={{
+                flex: 1,
+                fontSize: "1rem",
+                "& input::placeholder": { color: tokens.muted, opacity: 1 },
+              }}
             />
           </Box>
         )}
@@ -110,39 +88,24 @@ const Header = ({ onMenuClick }) => {
 
       <Box sx={{ flexGrow: 1 }} />
 
-      {/* User pill */}
       <ButtonBase
-        onClick={handleMenuOpen}
+        onClick={(e) => setAnchorEl(e.currentTarget)}
         sx={{
           display: "flex",
           alignItems: "center",
-          gap: 1.25,
-          pl: 0.75,
-          pr: { xs: 0.75, sm: 1.5 },
-          py: 0.75,
-          borderRadius: 999,
-          bgcolor: "background.paper",
-          boxShadow: "0 1px 2px rgba(21,21,21,0.04)",
+          gap: 1,
+          px: 1.5,
+          py: 1,
+          borderRadius: `${tokens.radius.control}px`,
+          fontSize: "1rem",
+          color: tokens.ink,
+          "&:hover": { bgcolor: "rgba(20,20,20,0.05)" },
         }}
       >
-        <Avatar sx={{ bgcolor: "secondary.main", width: 36, height: 36 }}>
-          {getInitials(user?.firstName, user?.lastName)}
-        </Avatar>
-        <Box sx={{ textAlign: "left", display: { xs: "none", sm: "block" } }}>
-          <Typography variant="body2" fontWeight={600} lineHeight={1.2}>
-            {user?.firstName} {user?.lastName?.[0] ? `${user.lastName[0]}.` : ""}
-          </Typography>
-          <Typography
-            variant="caption"
-            color="text.secondary"
-            sx={{ textTransform: "capitalize" }}
-          >
-            {user?.role?.replace("_", " ")}
-          </Typography>
+        <PersonOutline sx={{ fontSize: 22 }} />
+        <Box component="span" sx={{ display: { xs: "none", sm: "inline" } }}>
+          {user?.firstName || "Me"}
         </Box>
-        <KeyboardArrowDown
-          sx={{ fontSize: 18, color: "text.secondary", display: { xs: "none", sm: "block" } }}
-        />
       </ButtonBase>
 
       <Menu
@@ -152,9 +115,7 @@ const Header = ({ onMenuClick }) => {
         onClick={handleMenuClose}
         transformOrigin={{ horizontal: "right", vertical: "top" }}
         anchorOrigin={{ horizontal: "right", vertical: "bottom" }}
-        PaperProps={{
-          sx: { width: 220, mt: 1 },
-        }}
+        PaperProps={{ sx: { width: 240, mt: 1 } }}
       >
         <Box sx={{ px: 2, py: 1 }}>
           <Typography variant="body2" fontWeight={600}>
@@ -165,24 +126,11 @@ const Header = ({ onMenuClick }) => {
           </Typography>
         </Box>
         <Divider />
-        <MenuItem onClick={handleMenuClose}>
+        <MenuItem onClick={logout}>
           <ListItemIcon>
-            <AccountCircle fontSize="small" />
+            <Logout fontSize="small" />
           </ListItemIcon>
-          Profile
-        </MenuItem>
-        <MenuItem onClick={handleMenuClose}>
-          <ListItemIcon>
-            <Settings fontSize="small" />
-          </ListItemIcon>
-          Settings
-        </MenuItem>
-        <Divider />
-        <MenuItem onClick={handleLogout} sx={{ color: "primary.main" }}>
-          <ListItemIcon>
-            <Logout fontSize="small" sx={{ color: "primary.main" }} />
-          </ListItemIcon>
-          Logout
+          Log out
         </MenuItem>
       </Menu>
     </Box>

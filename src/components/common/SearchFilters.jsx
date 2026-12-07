@@ -10,15 +10,13 @@ import {
   InputAdornment,
   IconButton,
   Collapse,
-  Paper,
 } from '@mui/material';
+import { tokens } from '../../theme';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import {
   Search as SearchIcon,
   Clear as ClearIcon,
-  FilterList as FilterIcon,
-  ExpandMore as ExpandMoreIcon,
-  ExpandLess as ExpandLessIcon,
+  Tune as TuneIcon,
 } from '@mui/icons-material';
 
 const SearchFilters = ({
@@ -31,15 +29,22 @@ const SearchFilters = ({
   showDateRange = false,
   // [{ startField, endField, startLabel, endLabel }]; defaults to startDate/endDate when showDateRange is set
   dateRanges,
-  collapsible = false,
+  collapsible: collapsibleProp,
 }) => {
-  const [expanded, setExpanded] = useState(!collapsible);
-
   const ranges =
     dateRanges ||
     (showDateRange
       ? [{ startField: 'startDate', endField: 'endDate', startLabel: 'Start Date', endLabel: 'End Date' }]
       : []);
+
+  // Keep the bar to one calm row: tuck filters behind a "Filters" button when there are many
+  const collapsible = collapsibleProp ?? filters.length + ranges.length > 3;
+  const [expanded, setExpanded] = useState(false);
+
+  const activeCount =
+    filters.filter((f) => values[f.field]).length +
+    ranges.filter((r) => values[r.startField] || values[r.endField]).length;
+  const hasAnything = Boolean(values.search) || activeCount > 0;
 
   const handleChange = (field, value) => {
     onChange({ ...values, [field]: value });
@@ -72,7 +77,7 @@ const SearchFilters = ({
           format="dd/MM/yyyy"
           maxDate={values[r.endField] || undefined}
           slotProps={{
-            textField: { size: 'small', sx: { width: 165 } },
+            textField: { size: 'small', sx: { width: 180 } },
             field: { clearable: true },
           }}
         />
@@ -83,7 +88,7 @@ const SearchFilters = ({
           format="dd/MM/yyyy"
           minDate={values[r.startField] || undefined}
           slotProps={{
-            textField: { size: 'small', sx: { width: 165 } },
+            textField: { size: 'small', sx: { width: 180 } },
             field: { clearable: true },
           }}
         />
@@ -97,19 +102,23 @@ const SearchFilters = ({
   };
 
   return (
-    <Paper elevation={1} sx={{ p: 2, mb: 2.5 }}>
-      <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', alignItems: 'center' }}>
+    <Box sx={{ mb: 3 }}>
+      <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', alignItems: 'center' }}>
         <TextField
           placeholder={searchPlaceholder}
           value={values.search || ''}
           onChange={(e) => handleChange('search', e.target.value)}
           onKeyPress={handleKeyPress}
           size="small"
-          sx={{ minWidth: 250, '& .MuiOutlinedInput-root': { borderRadius: 999, bgcolor: 'background.default' } }}
+          sx={{
+            flex: { xs: '1 1 100%', sm: '0 1 320px' },
+            '& .MuiOutlinedInput-root': { bgcolor: tokens.band },
+            '& .MuiOutlinedInput-notchedOutline': { borderColor: 'transparent' },
+          }}
           InputProps={{
             startAdornment: (
               <InputAdornment position="start">
-                <SearchIcon color="action" />
+                <SearchIcon sx={{ color: tokens.ink }} />
               </InputAdornment>
             ),
             endAdornment: values.search && (
@@ -127,11 +136,12 @@ const SearchFilters = ({
 
         {collapsible && (
           <Button
-            size="small"
-            startIcon={expanded ? <ExpandLessIcon /> : <ExpandMoreIcon />}
+            variant={expanded ? 'outlined' : 'text'}
+            startIcon={<TuneIcon />}
             onClick={() => setExpanded(!expanded)}
+            sx={{ color: tokens.ink }}
           >
-            {expanded ? 'Less Filters' : 'More Filters'}
+            Filters{activeCount > 0 ? ` (${activeCount})` : ''}
           </Button>
         )}
 
@@ -159,12 +169,14 @@ const SearchFilters = ({
           </>
         )}
 
-        <Button variant="contained" color="secondary" onClick={handleSearch}>
+        <Button variant="contained" onClick={handleSearch}>
           Search
         </Button>
-        <Button variant="outlined" onClick={handleClear}>
-          Clear
-        </Button>
+        {hasAnything && (
+          <Button onClick={handleClear} sx={{ color: 'text.secondary' }}>
+            Clear
+          </Button>
+        )}
       </Box>
 
       {collapsible && (
@@ -192,7 +204,7 @@ const SearchFilters = ({
           </Box>
         </Collapse>
       )}
-    </Paper>
+    </Box>
   );
 };
 

@@ -59,7 +59,7 @@ import { formatCurrency } from "../utils/formatters";
 import { tokens } from "../theme";
 
 // Confirmed / Pending (hatched) / Cancelled
-const COLORS = [tokens.ink, "url(#hatch)", tokens.crimson];
+const COLORS = [tokens.blueMid, "url(#hatch)", tokens.crimson];
 
 const chartAxis = {
   axisLine: false,
@@ -101,8 +101,8 @@ const Pill = ({ children }) => (
       px: 1.25,
       py: 0.5,
       borderRadius: 999,
-      bgcolor: "primary.main",
-      color: "#fff",
+      bgcolor: tokens.blue,
+      color: tokens.blueDeep,
       fontWeight: 600,
       fontSize: "0.9rem",
     }}
@@ -403,8 +403,8 @@ const DashboardPage = () => {
                     width: 36,
                     height: 36,
                     borderRadius: "50%",
-                    bgcolor: "secondary.main",
-                    color: "#fff",
+                    bgcolor: tokens.blue,
+                    color: tokens.blueDeep,
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
@@ -438,11 +438,11 @@ const DashboardPage = () => {
                 px: 2.5,
                 py: 1.25,
                 borderRadius: 999,
-                bgcolor: "secondary.main",
-                color: "#fff",
+                bgcolor: tokens.blue,
+                color: tokens.blueDeep,
               }}
             >
-              <Typography variant="body2" sx={{ color: "rgba(255,255,255,0.7)" }}>
+              <Typography variant="body2" sx={{ color: "rgba(29,78,137,0.75)" }}>
                 Total closing balance
               </Typography>
               <Typography fontWeight={700} sx={{ fontVariantNumeric: "tabular-nums" }}>
@@ -1204,7 +1204,7 @@ const DashboardPage = () => {
                         type="monotone"
                         dataKey="expense"
                         name="Expense"
-                        stroke={tokens.ink}
+                        stroke={tokens.blueMid}
                         strokeWidth={2}
                         strokeDasharray="5 4"
                         dot={false}

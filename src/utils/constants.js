@@ -150,7 +150,14 @@ export const DAYBOOK_CATEGORIES = [
   { value: 'capital_withdrawal_partner', label: 'Partner Withdrawal' },
   { value: 'internal_transfer', label: 'Internal Transfer' },
   { value: 'profit_share_payment', label: 'Profit Share Payment' },
+  { value: 'goc_transfer', label: 'GOC Transfer' },
 ];
+
+export const GOC_STATUS = {
+  pending: { label: 'Pending Transfer', color: 'warning' },
+  transferred: { label: 'In GOC Account', color: 'info' },
+  distributed: { label: 'Distributed', color: 'success' },
+};
 
 export const DAYBOOK_EXPENSE_CATEGORY_GROUPS = [
   {
