@@ -132,6 +132,11 @@ export const daybookService = {
   hardClear: (params) => api.delete('/daybook/hard-clear', { params }),
   setOpeningBalance: (data) => api.post('/daybook/opening-balance', data),
   getOpeningBalance: (branchId) => api.get(`/daybook/opening-balance/${branchId}`),
+  bulkExpenseTemplate: (year) => api.get('/daybook/bulk-expenses/template', { params: { year }, responseType: 'blob' }),
+  bulkExpensePreview: (formData) => api.post('/daybook/bulk-expenses/preview', formData),
+  bulkExpenseImport: (data) => api.post('/daybook/bulk-expenses/import', data),
+  getExpenseClearSummary: (params) => api.get('/daybook/clear-expenses/summary', { params }),
+  clearExpenses: (params) => api.delete('/daybook/clear-expenses', { params }),
 };
 
 // Cashbook
@@ -171,7 +176,8 @@ export const gocService = {
   sync: () => api.post('/goc/sync'),
   getContributions: (params) => api.get('/goc/contributions', { params }),
   recordTransfer: (id, data) => api.post(`/goc/contributions/${id}/transfer`, data),
-  reverseTransfer: (id) => api.delete(`/goc/contributions/${id}/transfer`),
+  updateTransfer: (id, data) => api.put(`/goc/contributions/${id}/transfer`, data),
+  reverseTransfer: (id, data) => api.post(`/goc/contributions/${id}/reverse`, data),
   getDistributions: () => api.get('/goc/distributions'),
   getDistributionById: (id) => api.get(`/goc/distributions/${id}`),
   createDistribution: (data) => api.post('/goc/distributions', data),

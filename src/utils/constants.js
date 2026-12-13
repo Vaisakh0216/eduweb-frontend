@@ -118,6 +118,7 @@ export const DAYBOOK_CATEGORIES = [
   { value: 'water_bill', label: 'Water Bill' },
   { value: 'office_rent', label: 'Office Rent' },
   { value: 'salary', label: 'Salary' },
+  { value: 'daily_wage', label: 'Daily Wage of Staff' },
   { value: 'paid_to_college', label: 'Paid to College' },
   { value: 'paid_to_agent', label: 'Paid to Agent' },
   { value: 'received_from_student', label: 'Received from Student' },
@@ -154,8 +155,9 @@ export const DAYBOOK_CATEGORIES = [
 ];
 
 export const GOC_STATUS = {
-  pending: { label: 'Pending Transfer', color: 'warning' },
+  pending: { label: 'Transfer Pending', color: 'warning' },
   transferred: { label: 'In GOC Account', color: 'info' },
+  reversed: { label: 'Reversed', color: 'error' },
   distributed: { label: 'Distributed', color: 'success' },
 };
 
@@ -164,6 +166,7 @@ export const DAYBOOK_EXPENSE_CATEGORY_GROUPS = [
     group: 'Salary',
     items: [
       { value: 'salary', label: 'Salary' },
+      { value: 'daily_wage', label: 'Daily Wage of Staff' },
     ],
   },
   {

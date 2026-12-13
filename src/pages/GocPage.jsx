@@ -3,11 +3,11 @@ import { Navigate, Link as RouterLink } from 'react-router-dom';
 import {
   Box, Card, CardContent, Grid, Typography, Button, Chip, Tabs, Tab, Link, Alert,
   Dialog, DialogTitle, DialogContent, DialogActions, TextField, FormControl, InputLabel,
-  Select, MenuItem, Divider, Table, TableBody, TableCell, TableHead, TableRow, Tooltip,
+  Select, MenuItem, Divider, Table, TableBody, TableCell, TableHead, TableRow, Tooltip, IconButton,
 } from '@mui/material';
 import {
   Sync as SyncIcon, CallSplit as DistributeIcon, SendOutlined as TransferIcon,
-  Undo as UndoIcon, TrendingUp, Business, Savings, HourglassEmpty, AccountBalance, TaskAlt,
+  Undo as UndoIcon, Replay as ReviveIcon, EditOutlined as EditIcon, TrendingUp, Business, Savings, HourglassEmpty, AccountBalance, TaskAlt,
 } from '@mui/icons-material';
 import PageHeader from '../components/common/PageHeader';
 import DataTable from '../components/common/DataTable';
@@ -19,7 +19,28 @@ import { formatCurrency, formatDate } from '../utils/formatters';
 import { PAYMENT_MODES, GOC_STATUS } from '../utils/constants';
 
 const today = () => new Date().toISOString().split('T')[0];
-const emptyTransferForm = () => ({ transactionRef: '', transferDate: today(), paymentMode: 'BankTransfer', notes: '' });
+const toDateInput = (d) => (d ? new Date(d).toISOString().split('T')[0] : today());
+
+// Prefill the transfer form: current details when editing, sensible defaults otherwise
+const transferFormFor = (row, mode) => (mode === 'edit' && row.transfer
+  ? {
+    transactionRef: row.transfer.transactionRef || '',
+    transferDate: toDateInput(row.transfer.transferDate),
+    paymentMode: row.transfer.paymentMode || 'BankTransfer',
+    notes: row.transfer.notes || '',
+  }
+  : {
+    transactionRef: `GOC-${row.admissionId?.admissionNo || ''}`,
+    transferDate: today(),
+    paymentMode: 'BankTransfer',
+    notes: mode === 'revive' ? 'Revived transfer' : '',
+  });
+
+const TRANSFER_DIALOG = {
+  transfer: { title: 'Transfer to GOC Account', button: 'Transfer', done: 'transferred to GOC account' },
+  revive: { title: 'Revive GOC Transfer', button: 'Revive Transfer', done: 'revived and moved back to the GOC account' },
+  edit: { title: 'Edit GOC Transfer', button: 'Save Changes', done: 'transfer details updated' },
+};
 const studentName = (a) => (a?.student ? `${a.student.firstName || ''} ${a.student.lastName || ''}`.trim() : '-');
 
 // Breakdown of the GOC split, e.g. Bathery 25% = ₹25,000
@@ -69,8 +90,10 @@ const GocPage = () => {
 
   // Dialogs
   const [transferRow, setTransferRow] = useState(null);
-  const [transferForm, setTransferForm] = useState(emptyTransferForm());
+  const [transferMode, setTransferMode] = useState('transfer'); // transfer | revive | edit
+  const [transferForm, setTransferForm] = useState({ transactionRef: '', transferDate: today(), paymentMode: 'BankTransfer', notes: '' });
   const [reverseRow, setReverseRow] = useState(null);
+  const [reverseReason, setReverseReason] = useState('');
   const [distributeOpen, setDistributeOpen] = useState(false);
   const [distributeForm, setDistributeForm] = useState({ distributionDate: today(), notes: '' });
   const [distDetail, setDistDetail] = useState(null);
@@ -136,9 +159,10 @@ const GocPage = () => {
     } finally { setSyncing(false); }
   };
 
-  const openTransfer = (row) => {
+  const openTransfer = (row, mode) => {
     setTransferRow(row);
-    setTransferForm(emptyTransferForm());
+    setTransferMode(mode);
+    setTransferForm(transferFormFor(row, mode));
     setDialogError('');
   };
 
@@ -148,23 +172,36 @@ const GocPage = () => {
     setSaving(true);
     setDialogError('');
     try {
-      await gocService.recordTransfer(transferRow._id, transferForm);
+      if (transferMode === 'edit') await gocService.updateTransfer(transferRow._id, transferForm);
+      else await gocService.recordTransfer(transferRow._id, transferForm);
       setTransferRow(null);
-      setMessage({ severity: 'success', text: `${formatCurrency(transferRow.gocAmount)} transferred to GOC account.` });
+      setMessage({
+        severity: 'success',
+        text: `${transferRow.admissionId?.admissionNo}: ${formatCurrency(transferRow.gocAmount)} ${TRANSFER_DIALOG[transferMode].done}.`,
+      });
       await refreshAll();
     } catch (e) { setDialogError(errorText(e, 'Transfer failed')); } finally { setSaving(false); }
   };
 
+  const openReverse = (row) => {
+    setReverseRow(row);
+    setReverseReason('');
+    setDialogError('');
+  };
+
   const handleReverse = async () => {
     setSaving(true);
+    setDialogError('');
     try {
-      await gocService.reverseTransfer(reverseRow._id);
+      await gocService.reverseTransfer(reverseRow._id, { reason: reverseReason });
+      setMessage({
+        severity: 'success',
+        text: `${reverseRow.admissionId?.admissionNo}: transfer reversed and its daybook entry removed. Use Revive to transfer it again.`,
+      });
       setReverseRow(null);
-      setMessage({ severity: 'success', text: 'Transfer reversed. The daybook entry was removed.' });
       await refreshAll();
     } catch (e) {
-      setReverseRow(null);
-      setMessage({ severity: 'error', text: errorText(e, 'Could not reverse transfer') });
+      setDialogError(errorText(e, 'Could not reverse transfer'));
     } finally { setSaving(false); }
   };
 
@@ -233,33 +270,68 @@ const GocPage = () => {
       },
     },
     {
-      field: 'transfer', headerName: 'Transfer Details', minWidth: 190, wrap: true,
-      renderCell: (row) => row.transfer?.transactionRef ? (
-        <Box>
-          <Typography variant="body2">Ref: {row.transfer.transactionRef}</Typography>
-          <Typography variant="caption" color="text.secondary">
-            {formatDate(row.transfer.transferDate)} · {row.transfer.paymentMode}
-          </Typography>
-        </Box>
-      ) : '-',
+      field: 'transfer', headerName: 'Transfer Details', minWidth: 210, wrap: true,
+      renderCell: (row) => {
+        if (row.transfer?.transactionRef) {
+          return (
+            <Box>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
+                <Typography variant="body2">Ref: {row.transfer.transactionRef}</Typography>
+                {row.transfer.isAutomatic && <Chip label="Auto" size="small" variant="outlined" sx={{ height: 18, fontSize: '0.65rem' }} />}
+              </Box>
+              <Typography variant="caption" color="text.secondary">
+                {formatDate(row.transfer.transferDate)} · {row.transfer.paymentMode}
+              </Typography>
+            </Box>
+          );
+        }
+        if (row.status === 'reversed' && row.reversal?.reversedAt) {
+          return (
+            <Box>
+              <Typography variant="body2" color="error.main">Reversed {formatDate(row.reversal.reversedAt)}</Typography>
+              <Typography variant="caption" color="text.secondary">
+                {row.reversal.reason || 'No reason given'}
+                {row.reversal.reversedBy ? ` · ${row.reversal.reversedBy.firstName} ${row.reversal.reversedBy.lastName}` : ''}
+              </Typography>
+            </Box>
+          );
+        }
+        return '-';
+      },
     },
     {
-      field: 'actions', headerName: 'Actions', minWidth: 130, align: 'center',
+      field: 'actions', headerName: 'Actions', minWidth: 170, align: 'center',
       renderCell: (row) => {
         if (row.status === 'pending') {
           return (
-            <Button size="small" variant="contained" startIcon={<TransferIcon />} onClick={() => openTransfer(row)}>
-              Transfer
-            </Button>
+            <Tooltip title="Automatic transfer did not complete — transfer it manually">
+              <Button size="small" variant="contained" startIcon={<TransferIcon />} onClick={() => openTransfer(row, 'transfer')}>
+                Transfer
+              </Button>
+            </Tooltip>
+          );
+        }
+        if (row.status === 'reversed') {
+          return (
+            <Tooltip title="Transfer this GOC amount to the GOC account again">
+              <Button size="small" variant="contained" startIcon={<ReviveIcon />} onClick={() => openTransfer(row, 'revive')}>
+                Revive
+              </Button>
+            </Tooltip>
           );
         }
         if (row.status === 'transferred') {
           return (
-            <Tooltip title="Undo this transfer (removes the daybook entry)">
-              <Button size="small" color="inherit" startIcon={<UndoIcon />} onClick={() => setReverseRow(row)}>
-                Undo
-              </Button>
-            </Tooltip>
+            <Box sx={{ display: 'flex', gap: 0.5, justifyContent: 'center' }}>
+              <Tooltip title="Edit reference no, date or mode">
+                <IconButton size="small" onClick={() => openTransfer(row, 'edit')}><EditIcon fontSize="small" /></IconButton>
+              </Tooltip>
+              <Tooltip title="Reverse this transfer (removes the daybook entry)">
+                <Button size="small" color="error" startIcon={<UndoIcon />} onClick={() => openReverse(row)}>
+                  Reverse
+                </Button>
+              </Tooltip>
+            </Box>
           );
         }
         return '-';
@@ -289,7 +361,7 @@ const GocPage = () => {
     <Box>
       <PageHeader
         title="GOC"
-        subtitle={`${pct}% of each admission's net profit goes to the GOC account once its commission is received`}
+        subtitle={`${pct}% of each admission's net profit is transferred to the GOC account automatically once its commission is received`}
       >
         <Button variant="outlined" startIcon={<SyncIcon />} onClick={handleSync} disabled={syncing}>
           {syncing ? 'Syncing...' : 'Sync Admissions'}
@@ -318,7 +390,13 @@ const GocPage = () => {
             <StatCard title={`Total GOC (${pct}%)`} value={formatCurrency(summary.totalGoc)} subtitle="All GOC shares accrued" icon={<Savings />} />
           </Grid>
           <Grid item xs={12} sm={6} md={4} lg={2}>
-            <StatCard title="Pending Transfer" value={formatCurrency(summary.pendingTransfer.gocAmount)} subtitle={`${summary.pendingTransfer.count} admission(s) to transfer`} icon={<HourglassEmpty />} color="warning" />
+            <StatCard
+              title="Not Transferred"
+              value={formatCurrency(summary.pendingTransfer.gocAmount + (summary.reversed?.gocAmount || 0))}
+              subtitle={`${summary.reversed?.count || 0} reversed · ${summary.pendingTransfer.count} pending`}
+              icon={<HourglassEmpty />}
+              color="warning"
+            />
           </Grid>
           <Grid item xs={12} sm={6} md={4} lg={2}>
             <StatCard variant="dark" title="GOC Account Balance" value={formatCurrency(gocBalance)} subtitle={`${summary.gocAccountBalance.count} transfer(s) awaiting distribution`} icon={<AccountBalance />} />
@@ -401,7 +479,7 @@ const GocPage = () => {
 
       {/* Transfer to GOC account */}
       <Dialog open={!!transferRow} onClose={() => !saving && setTransferRow(null)} maxWidth="sm" fullWidth>
-        <DialogTitle>Transfer to GOC Account</DialogTitle>
+        <DialogTitle>{TRANSFER_DIALOG[transferMode].title}</DialogTitle>
         <DialogContent>
           {dialogError && <Alert severity="error" sx={{ mb: 2 }}>{dialogError}</Alert>}
           {transferRow && (
@@ -448,13 +526,17 @@ const GocPage = () => {
             </Grid>
           </Grid>
           <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 2 }}>
-            A "GOC Transfer" expense is added to the daybook ({transferForm.paymentMode === 'Cash' ? 'Cash' : 'Bank'} account) for this branch.
+            {transferMode === 'edit'
+              ? `The daybook entry is updated to match (${transferForm.paymentMode === 'Cash' ? 'Cash' : 'Bank'} account).`
+              : `A "GOC Transfer" expense is added to the daybook (${transferForm.paymentMode === 'Cash' ? 'Cash' : 'Bank'} account) for this branch.`}
           </Typography>
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setTransferRow(null)} disabled={saving}>Cancel</Button>
           <Button variant="contained" onClick={handleTransfer} disabled={saving}>
-            {saving ? 'Saving...' : `Transfer ${transferRow ? formatCurrency(transferRow.gocAmount) : ''}`}
+            {saving
+              ? 'Saving...'
+              : `${TRANSFER_DIALOG[transferMode].button}${transferMode === 'edit' || !transferRow ? '' : ` ${formatCurrency(transferRow.gocAmount)}`}`}
           </Button>
         </DialogActions>
       </Dialog>
@@ -547,16 +629,29 @@ const GocPage = () => {
         )}
       </Dialog>
 
-      <ConfirmDialog
-        open={!!reverseRow}
-        title="Undo GOC Transfer"
-        message={`Undo the ${formatCurrency(reverseRow?.gocAmount)} transfer for ${reverseRow?.admissionId?.admissionNo}? Its daybook entry will be removed and it will return to Pending Transfer.`}
-        confirmLabel="Undo Transfer"
-        confirmColor="error"
-        loading={saving}
-        onConfirm={handleReverse}
-        onCancel={() => setReverseRow(null)}
-      />
+      {/* Reverse a transfer */}
+      <Dialog open={!!reverseRow} onClose={() => !saving && setReverseRow(null)} maxWidth="xs" fullWidth>
+        <DialogTitle>Reverse GOC Transfer</DialogTitle>
+        <DialogContent>
+          {dialogError && <Alert severity="error" sx={{ mb: 2 }}>{dialogError}</Alert>}
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+            Reverse the {formatCurrency(reverseRow?.gocAmount)} transfer for {reverseRow?.admissionId?.admissionNo}?
+            Its daybook entry will be removed. It won&apos;t be transferred automatically again; use
+            <strong> Revive</strong> when you want it back in the GOC account.
+          </Typography>
+          <TextField
+            fullWidth multiline minRows={2} label="Reason (optional)"
+            value={reverseReason}
+            onChange={(e) => setReverseReason(e.target.value)}
+          />
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setReverseRow(null)} disabled={saving}>Cancel</Button>
+          <Button variant="contained" color="error" startIcon={<UndoIcon />} onClick={handleReverse} disabled={saving}>
+            {saving ? 'Reversing...' : 'Reverse Transfer'}
+          </Button>
+        </DialogActions>
+      </Dialog>
 
       <ConfirmDialog
         open={!!deleteDist}

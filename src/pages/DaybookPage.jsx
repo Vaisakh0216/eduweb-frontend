@@ -706,6 +706,7 @@ import PageHeader from "../components/common/PageHeader";
 import DataTable from "../components/common/DataTable";
 import SearchFilters from "../components/common/SearchFilters";
 import ConfirmDialog from "../components/common/ConfirmDialog";
+import BulkExpenseUploadDialog from "../components/daybook/BulkExpenseUploadDialog";
 import { daybookService, branchService } from "../api/services";
 import { useAuth } from "../context/AuthContext";
 import { formatCurrency, formatDate } from "../utils/formatters";
@@ -745,6 +746,7 @@ const DaybookPage = () => {
     total: 0,
   });
   const [branches, setBranches] = useState([]);
+  const [bulkOpen, setBulkOpen] = useState(false);
   const [filters, setFilters] = useState({
     branchId: "",
     transactionType: "",
@@ -778,6 +780,10 @@ const DaybookPage = () => {
   const [clearLoading, setClearLoading] = useState(false);
   const [clearError, setClearError] = useState("");
   const [clearSuccess, setClearSuccess] = useState("");
+  // "all" = every daybook entry, "expenses" = only the monthly-sheet expense categories
+  const [clearScope, setClearScope] = useState("all");
+  const [clearYear, setClearYear] = useState("");
+  const [expenseClearSummary, setExpenseClearSummary] = useState(null);
   const [obDialogOpen, setObDialogOpen] = useState(false);
   const [obForm, setObForm] = useState({
     branchId: "",
@@ -796,6 +802,19 @@ const DaybookPage = () => {
     fetchEntries();
     fetchSummary();
   }, [pagination.page, pagination.limit]);
+
+  // Show what "Expenses only" would remove for the chosen branch/year
+  useEffect(() => {
+    if (!clearDialogOpen || clearScope !== "expenses") return;
+    setExpenseClearSummary(null);
+    const params = {};
+    if (clearBranchId) params.branchId = clearBranchId;
+    if (clearYear) params.year = clearYear;
+    daybookService
+      .getExpenseClearSummary(params)
+      .then((res) => setExpenseClearSummary(res.data.data))
+      .catch((e) => setClearError(e.response?.data?.message || "Could not load expense summary"));
+  }, [clearDialogOpen, clearScope, clearBranchId, clearYear]);
 
   const fetchEntries = async (overrideFilters) => {
     setLoading(true);
@@ -932,6 +951,9 @@ const DaybookPage = () => {
     setClearDialogOpen(true);
     setClearBranchId("");
     setClearType("soft");
+    setClearScope("all");
+    setClearYear("");
+    setExpenseClearSummary(null);
     setClearError("");
     setClearSuccess("");
   };
@@ -948,10 +970,19 @@ const DaybookPage = () => {
     setClearSuccess("");
     try {
       const params = clearBranchId ? { branchId: clearBranchId } : {};
-      const res =
-        clearType === "hard"
-          ? await daybookService.hardClear(params)
-          : await daybookService.clear(params);
+      let res;
+      if (clearScope === "expenses") {
+        res = await daybookService.clearExpenses({
+          ...params,
+          ...(clearYear && { year: clearYear }),
+          hard: clearType === "hard",
+        });
+      } else {
+        res =
+          clearType === "hard"
+            ? await daybookService.hardClear(params)
+            : await daybookService.clear(params);
+      }
       setClearSuccess(
         res.data.message ||
           `${res.data.data.deletedCount} entries cleared successfully`
@@ -1375,6 +1406,16 @@ const DaybookPage = () => {
             onClick={openObDialog}
           >
             Opening Balance
+          </Button>
+        )}
+        {(isSuperAdmin || isAdmin) && (
+          <Button
+            variant="outlined"
+            color="primary"
+            startIcon={<CloudUpload />}
+            onClick={() => setBulkOpen(true)}
+          >
+            Bulk Upload Expenses
           </Button>
         )}
         <Button
@@ -2015,6 +2056,46 @@ const DaybookPage = () => {
           <Grid container spacing={2}>
             <Grid item xs={12}>
               <FormControl fullWidth>
+                <InputLabel>What to Clear</InputLabel>
+                <Select
+                  value={clearScope}
+                  onChange={(e) => setClearScope(e.target.value)}
+                  label="What to Clear"
+                >
+                  <MenuItem value="all">All daybook entries</MenuItem>
+                  <MenuItem value="expenses">Expenses only</MenuItem>
+                </Select>
+              </FormControl>
+              {clearScope === "expenses" && (
+                <Typography variant="caption" color="text.secondary">
+                  Removes the monthly expense categories (salary, rent, bills,
+                  daily wage, etc.) with their vouchers and cashbook lines.
+                  Income, college/agent payments, profit share and GOC
+                  transfers are kept.
+                </Typography>
+              )}
+            </Grid>
+            {clearScope === "expenses" && (
+              <Grid item xs={12}>
+                <FormControl fullWidth>
+                  <InputLabel>Year (Optional)</InputLabel>
+                  <Select
+                    value={clearYear}
+                    onChange={(e) => setClearYear(e.target.value)}
+                    label="Year (Optional)"
+                  >
+                    <MenuItem value="">All Years</MenuItem>
+                    {[...YEARS].reverse().map((y) => (
+                      <MenuItem key={y} value={y}>
+                        {y}
+                      </MenuItem>
+                    ))}
+                  </Select>
+                </FormControl>
+              </Grid>
+            )}
+            <Grid item xs={12}>
+              <FormControl fullWidth>
                 <InputLabel>Branch (Optional)</InputLabel>
                 <Select
                   value={clearBranchId}
@@ -2055,14 +2136,50 @@ const DaybookPage = () => {
               </Typography>
             </Grid>
           </Grid>
+          {clearScope === "expenses" && (
+            <Box sx={{ mt: 2, p: 1.5, border: 1, borderColor: "divider", borderRadius: 1 }}>
+              {!expenseClearSummary ? (
+                <Typography variant="body2" color="text.secondary">
+                  Counting expense entries...
+                </Typography>
+              ) : expenseClearSummary.count === 0 ? (
+                <Typography variant="body2" color="text.secondary">
+                  No expense entries match this branch and year.
+                </Typography>
+              ) : (
+                <>
+                  <Typography variant="body2" sx={{ mb: 1 }}>
+                    <strong>{expenseClearSummary.count}</strong> entries totalling{" "}
+                    <strong>{formatCurrency(expenseClearSummary.amount)}</strong> will be
+                    removed:
+                  </Typography>
+                  <Box sx={{ maxHeight: 180, overflowY: "auto" }}>
+                    {expenseClearSummary.categories.map((c) => (
+                      <Box
+                        key={c.category}
+                        sx={{ display: "flex", justifyContent: "space-between", py: 0.25 }}
+                      >
+                        <Typography variant="body2" color="text.secondary">
+                          {c.label} ({c.count})
+                        </Typography>
+                        <Typography variant="body2">{formatCurrency(c.amount)}</Typography>
+                      </Box>
+                    ))}
+                  </Box>
+                </>
+              )}
+            </Box>
+          )}
           {clearType === "hard" && (
             <Alert severity="error" sx={{ mt: 2 }}>
               <strong>Permanent Deletion Warning!</strong>
               <br />
               You are about to permanently delete{" "}
-              {clearBranchId
-                ? "all entries for the selected branch"
-                : "ALL daybook entries"}
+              {clearScope === "expenses"
+                ? `the expense entries above${clearBranchId ? "" : " for ALL branches"}`
+                : clearBranchId
+                  ? "all entries for the selected branch"
+                  : "ALL daybook entries"}
               . This action cannot be undone!
             </Alert>
           )}
@@ -2075,15 +2192,28 @@ const DaybookPage = () => {
             variant="contained"
             color="error"
             onClick={handleClearDaybook}
-            disabled={clearLoading}
+            disabled={
+              clearLoading ||
+              (clearScope === "expenses" && !expenseClearSummary?.count)
+            }
             startIcon={<DeleteSweep />}
           >
             {clearLoading
               ? "Clearing..."
-              : `Clear${clearType === "hard" ? " Permanently" : ""}`}
+              : `Clear${clearScope === "expenses" ? " Expenses" : ""}${clearType === "hard" ? " Permanently" : ""}`}
           </Button>
         </DialogActions>
       </Dialog>
+
+      <BulkExpenseUploadDialog
+        open={bulkOpen}
+        onClose={() => setBulkOpen(false)}
+        branches={branches}
+        onImported={() => {
+          fetchEntries();
+          fetchSummary();
+        }}
+      />
     </Box>
   );
 };
