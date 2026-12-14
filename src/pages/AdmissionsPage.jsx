@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { Box, IconButton, Tooltip } from "@mui/material";
-import { Edit, Visibility, Delete } from "@mui/icons-material";
+import { Alert, Box, Button, IconButton, Tooltip } from "@mui/material";
+import { Edit, Visibility, Delete, FileDownload } from "@mui/icons-material";
 import PageHeader from "../components/common/PageHeader";
 import DataTable from "../components/common/DataTable";
 import SearchFilters from "../components/common/SearchFilters";
@@ -42,6 +42,8 @@ const AdmissionsPage = () => {
     confirmedEndDate: null,
   });
   const [deleteDialog, setDeleteDialog] = useState({ open: false, id: null });
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState("");
 
   useEffect(() => {
     fetchBranches();
@@ -70,22 +72,46 @@ const AdmissionsPage = () => {
     }
   };
 
+  // Filters as API params (shared by the list and the Excel download)
+  const filterParams = () => ({
+    search: filters.search || undefined,
+    branchId: filters.branchId || undefined,
+    collegeId: filters.collegeId || undefined,
+    admissionStatus: filters.admissionStatus || undefined,
+    state: filters.state || undefined,
+    district: filters.district || undefined,
+    startDate: filters.startDate?.toISOString(),
+    endDate: filters.endDate?.toISOString(),
+    confirmedStartDate: filters.confirmedStartDate?.toISOString(),
+    confirmedEndDate: filters.confirmedEndDate?.toISOString(),
+  });
+
+  const handleExport = async () => {
+    setExporting(true);
+    setExportError("");
+    try {
+      const response = await admissionService.exportExcel(filterParams());
+      const url = URL.createObjectURL(new Blob([response.data]));
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `admissions-${new Date().toISOString().slice(0, 10)}.xlsx`;
+      link.click();
+      URL.revokeObjectURL(url);
+    } catch (error) {
+      console.error("Failed to export admissions:", error);
+      setExportError("Could not download the Excel file. Please try again.");
+    } finally {
+      setExporting(false);
+    }
+  };
+
   const fetchAdmissions = async () => {
     setLoading(true);
     try {
       const params = {
         page: pagination.page,
         limit: pagination.limit,
-        search: filters.search || undefined,
-        branchId: filters.branchId || undefined,
-        collegeId: filters.collegeId || undefined,
-        admissionStatus: filters.admissionStatus || undefined,
-        state: filters.state || undefined,
-        district: filters.district || undefined,
-        startDate: filters.startDate?.toISOString(),
-        endDate: filters.endDate?.toISOString(),
-        confirmedStartDate: filters.confirmedStartDate?.toISOString(),
-        confirmedEndDate: filters.confirmedEndDate?.toISOString(),
+        ...filterParams(),
       };
 
       const response = await admissionService.getAll(params);
@@ -281,7 +307,26 @@ const AdmissionsPage = () => {
         subtitle="Manage student admissions"
         actionLabel="New Admission"
         onActionClick={() => navigate("/admissions/new")}
-      />
+      >
+        <Tooltip title="Downloads all admissions matching the current filters">
+          <span>
+            <Button
+              variant="outlined"
+              startIcon={<FileDownload />}
+              onClick={handleExport}
+              disabled={exporting}
+            >
+              {exporting ? "Preparing..." : "Download Excel"}
+            </Button>
+          </span>
+        </Tooltip>
+      </PageHeader>
+
+      {exportError && (
+        <Alert severity="error" onClose={() => setExportError("")} sx={{ mb: 2 }}>
+          {exportError}
+        </Alert>
+      )}
 
       <SearchFilters
         searchPlaceholder="Search by admission no, student name, phone..."

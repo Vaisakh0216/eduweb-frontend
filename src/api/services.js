@@ -70,6 +70,7 @@ export const agentService = {
 // Admissions
 export const admissionService = {
   getAll: (params) => api.get('/admissions', { params }),
+  exportExcel: (params) => api.get('/admissions/export', { params, responseType: 'blob' }),
   getById: (id) => api.get(`/admissions/${id}`),
   getDetails: (id) => api.get(`/admissions/${id}/details`),
   create: (data) => api.post('/admissions', data),
