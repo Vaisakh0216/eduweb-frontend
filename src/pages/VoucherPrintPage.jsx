@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
+import { flushSync } from 'react-dom';
 import { useParams } from 'react-router-dom';
 import { Box, Typography, Paper, Grid, Divider, Button, CircularProgress } from '@mui/material';
 import { Print } from '@mui/icons-material';
@@ -10,21 +11,49 @@ const VoucherPrintPage = () => {
   const [voucher, setVoucher] = useState(null);
   const [loading, setLoading] = useState(true);
 
+  const recording = useRef(false);
+
   useEffect(() => { fetchVoucher(); }, [id]);
 
   const fetchVoucher = async () => {
     try {
       const res = await voucherService.getById(id);
       setVoucher(res.data.data);
-      await voucherService.recordPrint(id);
     } catch (e) { console.error(e); }
     finally { setLoading(false); }
   };
+
+  // Count a print when the browser actually prints (Print button or Ctrl+P),
+  // not when the page opens. Counting on load also double-counted in dev.
+  useEffect(() => {
+    if (!voucher) return undefined;
+    const onBeforePrint = () => {
+      if (recording.current) return;
+      recording.current = true;
+      // Show the new count on the printed copy
+      flushSync(() => setVoucher((v) => (v ? { ...v, printCount: (v.printCount || 0) + 1 } : v)));
+      voucherService.recordPrint(id)
+        .catch((e) => console.error(e))
+        .finally(() => { recording.current = false; });
+    };
+    window.addEventListener('beforeprint', onBeforePrint);
+    return () => window.removeEventListener('beforeprint', onBeforePrint);
+  }, [id, Boolean(voucher)]);
 
   const handlePrint = () => { window.print(); };
 
   if (loading) return <Box sx={{ display: 'flex', justifyContent: 'center', py: 8 }}><CircularProgress /></Box>;
   if (!voucher) return <Box sx={{ textAlign: 'center', py: 8 }}><Typography>Voucher not found</Typography></Box>;
+
+  const isReceipt = voucher.voucherType === 'receipt';
+  const branch = voucher.branchId || {};
+  // Only the parts that are filled in, so blank details don't print as ", " or "Phone:  | Email:"
+  const addressLine = [branch.address?.addressLine, branch.address?.city, branch.address?.state, branch.address?.pincode]
+    .filter((part) => part && String(part).trim())
+    .join(', ');
+  const contactLine = [branch.phone && `Phone: ${branch.phone}`, branch.email && `Email: ${branch.email}`]
+    .filter(Boolean)
+    .join(' | ');
 
   return (
     <Box sx={{ p: 3, maxWidth: 800, mx: 'auto' }}>
@@ -36,8 +65,9 @@ const VoucherPrintPage = () => {
         {/* Header */}
         <Box sx={{ textAlign: 'center', mb: 3 }}>
           <Typography variant="h4" fontWeight="bold" color="primary">Educational Consultancy</Typography>
-          <Typography variant="body2" color="text.secondary">{voucher.branchId?.address?.addressLine}, {voucher.branchId?.address?.city}</Typography>
-          <Typography variant="body2" color="text.secondary">Phone: {voucher.branchId?.phone} | Email: {voucher.branchId?.email}</Typography>
+          {branch.name && <Typography variant="subtitle1" fontWeight="medium">{branch.name}</Typography>}
+          {addressLine && <Typography variant="body2" color="text.secondary">{addressLine}</Typography>}
+          {contactLine && <Typography variant="body2" color="text.secondary">{contactLine}</Typography>}
         </Box>
 
         <Divider sx={{ my: 2 }} />
@@ -45,7 +75,7 @@ const VoucherPrintPage = () => {
         {/* Voucher Details */}
         <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 3 }}>
           <Box>
-            <Typography variant="h5" fontWeight="bold">{voucher.voucherType === 'payment' || voucher.voucherType === 'receipt' ? 'RECEIPT' : 'PAYMENT VOUCHER'}</Typography>
+            <Typography variant="h5" fontWeight="bold">{isReceipt ? 'RECEIPT' : 'PAYMENT VOUCHER'}</Typography>
             <Typography variant="h6" color="primary">{voucher.voucherNo}</Typography>
           </Box>
           <Box sx={{ textAlign: 'right' }}>
@@ -58,8 +88,8 @@ const VoucherPrintPage = () => {
         <Paper variant="outlined" sx={{ p: 2, mb: 3, bgcolor: 'grey.50' }}>
           <Grid container spacing={2}>
             <Grid item xs={6}>
-              <Typography variant="body2" color="text.secondary">Received From / Paid To</Typography>
-              <Typography variant="body1" fontWeight="medium">{voucher.partyName}</Typography>
+              <Typography variant="body2" color="text.secondary">{isReceipt ? 'Received From' : 'Paid To'}</Typography>
+              <Typography variant="body1" fontWeight="medium">{voucher.partyName || '-'}</Typography>
               {voucher.partyType && <Typography variant="caption" color="text.secondary">{voucher.partyType}</Typography>}
             </Grid>
             {voucher.admissionId && (
@@ -115,7 +145,7 @@ const VoucherPrintPage = () => {
         {/* Footer */}
         <Box sx={{ mt: 4, textAlign: 'center' }}>
           <Typography variant="caption" color="text.secondary">
-            This is a computer generated voucher. Print count: {voucher.printCount}
+            This is a computer generated voucher. Print count: {voucher.printCount || 0}
           </Typography>
         </Box>
       </Paper>

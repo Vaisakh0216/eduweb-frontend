@@ -78,7 +78,7 @@ const BranchesPage = () => {
   return (
     <Box>
       <PageHeader title="Branches" subtitle="Manage branches" actionLabel="Add Branch" onActionClick={() => { setEditBranch(null); setFormData({ name: '', code: '', phone: '', email: '', address: { addressLine: '', city: '', state: '', pincode: '' } }); setDialogOpen(true); }} />
-      <SearchFilters searchPlaceholder="Search branches..." values={filters} onChange={setFilters} onSearch={fetchBranches} />
+      <SearchFilters searchPlaceholder="Search branches..." values={filters} onChange={setFilters} onSearch={() => (pagination.page !== 1 ? setPagination((prev) => ({ ...prev, page: 1 })) : fetchBranches())} />
       <DataTable columns={columns} data={branches} loading={loading} pagination={pagination} onPageChange={(p) => setPagination(prev => ({ ...prev, page: p }))} onRowsPerPageChange={(l) => setPagination(prev => ({ ...prev, limit: l, page: 1 }))} />
       
       <Dialog open={dialogOpen} onClose={() => setDialogOpen(false)} maxWidth="sm" fullWidth>

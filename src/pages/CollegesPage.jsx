@@ -84,7 +84,7 @@ const CollegesPage = () => {
   return (
     <Box>
       <PageHeader title="Colleges" subtitle="Manage colleges" actionLabel={(isSuperAdmin || isAdmin) ? "Add College" : null} onActionClick={() => { setEditCollege(null); setFormData({ name: '', code: '', phone: '', email: '', website: '', address: { addressLine: '', city: '', state: '', pincode: '' }, contactPerson: { name: '', phone: '', email: '', designation: '' } }); setDialogOpen(true); }} />
-      <SearchFilters searchPlaceholder="Search colleges..." values={filters} onChange={setFilters} onSearch={fetchColleges} />
+      <SearchFilters searchPlaceholder="Search colleges..." values={filters} onChange={setFilters} onSearch={() => (pagination.page !== 1 ? setPagination((prev) => ({ ...prev, page: 1 })) : fetchColleges())} />
       <DataTable columns={columns} data={colleges} loading={loading} pagination={pagination} onPageChange={(p) => setPagination(prev => ({ ...prev, page: p }))} onRowsPerPageChange={(l) => setPagination(prev => ({ ...prev, limit: l, page: 1 }))} />
       
       <Dialog open={dialogOpen} onClose={() => setDialogOpen(false)} maxWidth="md" fullWidth>

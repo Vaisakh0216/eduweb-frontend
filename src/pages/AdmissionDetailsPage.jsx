@@ -811,6 +811,11 @@ const AdmissionDetailsPage = () => {
   const [docUploading, setDocUploading] = useState(false);
   const [journals, setJournals] = useState([]);
   const [journalDialog, setJournalDialog] = useState(false);
+  // Settling an agent's SC records the money the agent hands over
+  const [settleJournal, setSettleJournal] = useState(null);
+  const [settleForm, setSettleForm] = useState({ paymentDate: new Date(), paymentMode: "Cash", transactionRef: "" });
+  const [settleError, setSettleError] = useState("");
+  const [settling, setSettling] = useState(false);
   const [journalForm, setJournalForm] = useState({ agentId: "", amount: 0, journalDate: new Date(), description: "" });
   const [journalSubmitting, setJournalSubmitting] = useState(false);
   const [comments, setComments] = useState([]);
@@ -947,13 +952,28 @@ const AdmissionDetailsPage = () => {
     }
   };
 
-  const handleSettleJournal = async (journalId) => {
-    if (!window.confirm("Mark this SC as settled (agent has remitted to consultancy)?")) return;
+  const handleSettleJournal = (journalId) => {
+    const journal = journals.find((j) => j._id === journalId) || { _id: journalId };
+    setSettleJournal(journal);
+    setSettleForm({ paymentDate: new Date(), paymentMode: "Cash", transactionRef: "" });
+    setSettleError("");
+  };
+
+  const handleConfirmSettle = async () => {
+    setSettling(true);
+    setSettleError("");
     try {
-      await journalService.settle(journalId);
+      await journalService.settle(settleJournal._id, {
+        paymentDate: settleForm.paymentDate,
+        paymentMode: settleForm.paymentMode,
+        transactionRef: settleForm.transactionRef || undefined,
+      });
+      setSettleJournal(null);
       fetchAdmissionDetails();
     } catch (e) {
-      alert(e.response?.data?.message || "Error settling journal");
+      setSettleError(e.response?.data?.message || "Could not settle this entry.");
+    } finally {
+      setSettling(false);
     }
   };
 
@@ -2203,6 +2223,57 @@ const AdmissionDetailsPage = () => {
             startIcon={docUploading ? <CircularProgress size={16} color="inherit" /> : null}
           >
             {docUploading ? "Uploading..." : "Upload"}
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* Settle SC held by agent: records the remittance as money received */}
+      <Dialog open={Boolean(settleJournal)} onClose={() => setSettleJournal(null)} maxWidth="xs" fullWidth>
+        <DialogTitle>Agent Remitted Service Charge</DialogTitle>
+        <DialogContent>
+          <Typography variant="body2" color="text.secondary" sx={{ mt: 1, mb: 2 }}>
+            {settleJournal?.amount ? `${formatCurrency(settleJournal.amount)} ` : ""}
+            will be recorded as received from the agent (daybook, voucher and, for cash, the cashbook).
+          </Typography>
+          <Grid container spacing={2}>
+            <Grid item xs={12}>
+              <DatePicker
+                label="Date received"
+                value={settleForm.paymentDate}
+                onChange={(d) => setSettleForm((f) => ({ ...f, paymentDate: d }))}
+                slotProps={{ textField: { fullWidth: true, size: "small" } }}
+              />
+            </Grid>
+            <Grid item xs={12}>
+              <FormControl fullWidth size="small">
+                <InputLabel>Payment mode</InputLabel>
+                <Select
+                  value={settleForm.paymentMode}
+                  label="Payment mode"
+                  onChange={(e) => setSettleForm((f) => ({ ...f, paymentMode: e.target.value }))}
+                >
+                  {PAYMENT_MODES.map((m) => (
+                    <MenuItem key={m.value} value={m.value}>{m.label}</MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
+            </Grid>
+            <Grid item xs={12}>
+              <TextField
+                label="Transaction reference (optional)"
+                fullWidth
+                size="small"
+                value={settleForm.transactionRef}
+                onChange={(e) => setSettleForm((f) => ({ ...f, transactionRef: e.target.value }))}
+              />
+            </Grid>
+          </Grid>
+          {settleError && <Alert severity="error" sx={{ mt: 2 }}>{settleError}</Alert>}
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setSettleJournal(null)}>Cancel</Button>
+          <Button variant="contained" onClick={handleConfirmSettle} disabled={settling}>
+            {settling ? "Saving..." : "Record & Settle"}
           </Button>
         </DialogActions>
       </Dialog>

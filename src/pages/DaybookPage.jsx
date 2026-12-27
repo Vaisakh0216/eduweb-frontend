@@ -733,6 +733,24 @@ const MONTHS = [
   { value: 12, label: "December" },
 ];
 const THIS_YEAR = new Date().getFullYear();
+
+/** Server message (with field details) for a failed request, or the fallback. */
+const errorMessage = (e, fallback) => {
+  const data = e?.response?.data;
+  const details = (data?.errors || [])
+    .map((er) => er.message || er)
+    .filter(Boolean)
+    .join(", ");
+  return [data?.message, details].filter(Boolean).join(": ") || fallback;
+};
+
+/** CSV with every value quoted, so commas, quotes and line breaks stay in their column. */
+const toCsv = (rows) => {
+  if (!rows?.length) return "";
+  const headers = Object.keys(rows[0]);
+  const cell = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  return [headers.map(cell).join(","), ...rows.map((r) => headers.map((h) => cell(r[h])).join(","))].join("\r\n");
+};
 const YEARS = Array.from({ length: THIS_YEAR - 2019 }, (_, i) => 2020 + i);
 
 const DaybookPage = () => {
@@ -794,6 +812,8 @@ const DaybookPage = () => {
   const [obCurrent, setObCurrent] = useState(null);
   const [obLoading, setObLoading] = useState(false);
   const [obError, setObError] = useState("");
+  const [saveError, setSaveError] = useState("");
+  const [pageError, setPageError] = useState("");
 
   useEffect(() => {
     branchService.getActive().then((res) => setBranches(res.data.data));
@@ -881,11 +901,17 @@ const DaybookPage = () => {
       newFilters.endDate = null;
     }
     setFilters(newFilters);
-    fetchEntries(newFilters);
-    fetchSummary(newFilters);
+    if (pagination.page !== 1) {
+      // The page effect refetches with the new filters
+      setPagination((prev) => ({ ...prev, page: 1 }));
+    } else {
+      fetchEntries(newFilters);
+      fetchSummary(newFilters);
+    }
   };
 
   const handleSave = async () => {
+    setSaveError("");
     try {
       let payload = { ...formData };
 
@@ -920,6 +946,7 @@ const DaybookPage = () => {
       fetchSummary();
     } catch (e) {
       console.error(e);
+      setSaveError(errorMessage(e, "Could not save the entry. Please try again."));
     }
   };
 
@@ -933,6 +960,7 @@ const DaybookPage = () => {
       await daybookService.uploadAttachment(entryId, formDataUpload);
     } catch (e) {
       console.error("Error uploading attachment:", e);
+      setPageError(errorMessage(e, "The entry was saved, but the bill could not be uploaded."));
     } finally {
       setUploading(false);
     }
@@ -944,6 +972,7 @@ const DaybookPage = () => {
       fetchEntries();
     } catch (e) {
       console.error(e);
+      setPageError(errorMessage(e, "Could not remove the attachment."));
     }
   };
 
@@ -1007,6 +1036,8 @@ const DaybookPage = () => {
       fetchSummary();
     } catch (e) {
       console.error(e);
+      setDeleteDialog({ open: false, id: null });
+      setPageError(errorMessage(e, "Could not delete the entry."));
     }
   };
 
@@ -1076,24 +1107,24 @@ const DaybookPage = () => {
       if (params.endDate)
         params.endDate = new Date(params.endDate).toISOString();
       const res = await daybookService.export(params);
-      const csv = [
-        Object.keys(res.data.data[0] || {}).join(","),
-        ...res.data.data.map((row) => Object.values(row).join(",")),
-      ].join("\n");
+      const csv = toCsv(res.data.data);
       const blob = new Blob([csv], { type: "text/csv" });
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
       a.download = `daybook_${new Date().toISOString().split("T")[0]}.csv`;
       a.click();
+      setTimeout(() => window.URL.revokeObjectURL(url), 1000);
     } catch (e) {
       console.error(e);
+      setPageError(errorMessage(e, "Could not export the daybook."));
     }
   };
 
   const openAddDialog = () => {
     setEditEntry(null);
     setAttachmentFile(null);
+    setSaveError("");
     setFormData({
       branchId: branches[0]?._id || "",
       transactionType: "expense",
@@ -1106,6 +1137,9 @@ const DaybookPage = () => {
       transactionRef: "",
       paidTo: "",
       date: new Date(),
+      // Internal transfers default to Cash → Bank (left blank, they saved as Bank → Cash)
+      transferFrom: "Cash",
+      transferTo: "Bank",
     });
     setDialogOpen(true);
   };
@@ -1113,9 +1147,15 @@ const DaybookPage = () => {
   const openEditDialog = (row) => {
     setEditEntry(row);
     setAttachmentFile(null);
+    setSaveError("");
+    const isTransfer = row.category === "internal_transfer";
+    // Saved as income = Cash → Bank, expense = Bank → Cash
+    const transferFrom = row.transactionType === "income" ? "Cash" : "Bank";
     setFormData({
+      transferFrom,
+      transferTo: transferFrom === "Cash" ? "Bank" : "Cash",
       branchId: row.branchId?._id || "",
-      transactionType: row.transactionType || "expense",
+      transactionType: isTransfer ? "internal_transfer" : row.transactionType || "expense",
       category: row.category || "",
       account: row.account || "Cash",
       paymentMonth: row.paymentMonth || "",
@@ -1144,46 +1184,9 @@ const DaybookPage = () => {
     row.category === "opening_balance" ||
     row.transactionType === "opening_balance";
 
-  // Compute per-row running balances from the visible entries (sorted by date asc)
-  const entriesWithBalances = (() => {
-    let bankBal = 0;
-    let cashBal = 0;
-    return [...entries]
-      .sort((a, b) => new Date(a.date) - new Date(b.date))
-      .map((row) => {
-        const type = getRowType(row);
-        const amt = row.amount || 0;
-        const account = (row.account || "").toLowerCase();
-        // Opening balance initialises the respective account balance
-        if (isOpeningBalance(row)) {
-          if (account === "bank") bankBal += amt;
-          else cashBal += amt; // cash / petty cash / unspecified
-        } else if (row.category === "internal_transfer") {
-          // income (cash→bank): bank+, cash-   |   expense (bank→cash): bank-, cash+
-          if (type === "income") { bankBal += amt; cashBal -= amt; }
-          else { bankBal -= amt; cashBal += amt; }
-        } else if (type === "income") {
-          if (account === "bank") bankBal += amt;
-          else if (account === "cash" || account === "petty cash")
-            cashBal += amt;
-        } else if (type === "expense") {
-          if (account === "bank") bankBal -= amt;
-          else if (account === "cash" || account === "petty cash")
-            cashBal -= amt;
-        }
-        return {
-          ...row,
-          _bankBal: bankBal,
-          _cashBal: cashBal,
-          _totalBal: bankBal + cashBal,
-        };
-      });
-  })();
-
-  // Restore original display order after computing balances
-  const balanceMap = Object.fromEntries(
-    entriesWithBalances.map((r) => [r._id, r])
-  );
+  // Running balances come from the server: they count every earlier entry of the
+  // branch, not only the rows on this page.
+  const balanceOf = (row) => row.balances || null;
 
   const columns = [
     {
@@ -1291,8 +1294,8 @@ const DaybookPage = () => {
       minWidth: 120,
       align: "right",
       renderCell: (row) => {
-        const r = balanceMap[row._id];
-        return r ? formatCurrency(r._bankBal) : "-";
+        const r = balanceOf(row);
+        return r ? formatCurrency(r.bank) : "-";
       },
     },
     {
@@ -1301,8 +1304,8 @@ const DaybookPage = () => {
       minWidth: 120,
       align: "right",
       renderCell: (row) => {
-        const r = balanceMap[row._id];
-        return r ? formatCurrency(r._cashBal) : "-";
+        const r = balanceOf(row);
+        return r ? formatCurrency(r.cash + r.pettyCash) : "-";
       },
     },
     {
@@ -1311,10 +1314,10 @@ const DaybookPage = () => {
       minWidth: 120,
       align: "right",
       renderCell: (row) => {
-        const r = balanceMap[row._id];
+        const r = balanceOf(row);
         return r ? (
           <Typography fontWeight={600}>
-            {formatCurrency(r._totalBal)}
+            {formatCurrency(r.total)}
           </Typography>
         ) : (
           "-"
@@ -1559,11 +1562,21 @@ const DaybookPage = () => {
         values={filters}
         onChange={setFilters}
         onSearch={() => {
-          fetchEntries();
-          fetchSummary();
+          // A new search starts on page 1; the page effect then refetches both
+          if (pagination.page !== 1) {
+            setPagination((prev) => ({ ...prev, page: 1 }));
+          } else {
+            fetchEntries();
+            fetchSummary();
+          }
         }}
         showDateRange
       />
+      {pageError && (
+        <Alert severity="error" onClose={() => setPageError("")} sx={{ mb: 2 }}>
+          {pageError}
+        </Alert>
+      )}
       <DataTable
         columns={columns}
         data={entries}
@@ -1909,6 +1922,11 @@ const DaybookPage = () => {
               </Box>
             </Grid>
           </Grid>
+          {saveError && (
+            <Alert severity="error" sx={{ mt: 2 }}>
+              {saveError}
+            </Alert>
+          )}
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setDialogOpen(false)}>Cancel</Button>
@@ -1954,12 +1972,13 @@ const DaybookPage = () => {
                 </Select>
               </FormControl>
             </Grid>
-            {obCurrent && (
+            {obCurrent?.[obForm.account || "Cash"] && (
               <Grid item xs={12}>
                 <Alert severity="info" sx={{ py: 0.5 }}>
-                  Current opening balance:{" "}
-                  <strong>{formatCurrency(obCurrent.amount)}</strong> (set on{" "}
-                  {formatDate(obCurrent.date)}). Saving will replace it.
+                  Current {obForm.account || "Cash"} opening balance:{" "}
+                  <strong>{formatCurrency(obCurrent[obForm.account || "Cash"].amount)}</strong> (set on{" "}
+                  {formatDate(obCurrent[obForm.account || "Cash"].date)}). Saving will replace it.
+                  The other account's opening balance is kept.
                 </Alert>
               </Grid>
             )}

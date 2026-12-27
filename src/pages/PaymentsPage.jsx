@@ -125,7 +125,7 @@ const PaymentsPage = () => {
           InputProps={{ startAdornment: <InputAdornment position="start"><Search /></InputAdornment> }}
         />
       </Box>
-      <SearchFilters searchPlaceholder="Search..." filters={filterConfig} values={filters} onChange={setFilters} onSearch={fetchPayments} showDateRange />
+      <SearchFilters searchPlaceholder="Search..." filters={filterConfig} values={filters} onChange={setFilters} onSearch={() => (pagination.page !== 1 ? setPagination((prev) => ({ ...prev, page: 1 })) : fetchPayments())} showDateRange />
       <DataTable columns={columns} data={payments} loading={loading} pagination={pagination} onPageChange={(p) => setPagination(prev => ({ ...prev, page: p }))} onRowsPerPageChange={(l) => setPagination(prev => ({ ...prev, limit: l, page: 1 }))} />
 
       {/* Edit Dialog */}

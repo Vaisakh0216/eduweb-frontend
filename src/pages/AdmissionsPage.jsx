@@ -127,9 +127,11 @@ const AdmissionsPage = () => {
     }
   };
 
+  // A new search starts on page 1. Changing the page refetches via the page effect;
+  // calling fetchAdmissions() here too would use the old page number.
   const handleSearch = () => {
-    setPagination((prev) => ({ ...prev, page: 1 }));
-    fetchAdmissions();
+    if (pagination.page !== 1) setPagination((prev) => ({ ...prev, page: 1 }));
+    else fetchAdmissions();
   };
 
   const handleDelete = async () => {
@@ -139,6 +141,8 @@ const AdmissionsPage = () => {
       fetchAdmissions();
     } catch (error) {
       console.error("Failed to delete admission:", error);
+      setDeleteDialog({ open: false, id: null });
+      alert(error.response?.data?.message || "Could not delete the admission.");
     }
   };
 
@@ -369,7 +373,7 @@ const AdmissionsPage = () => {
       <ConfirmDialog
         open={deleteDialog.open}
         title="Delete Admission"
-        message="Are you sure you want to delete this admission? This action cannot be undone."
+        message="Delete this admission? Its payments, agent payments, vouchers and daybook entries are deleted with it."
         confirmLabel="Delete"
         confirmColor="error"
         onConfirm={handleDelete}

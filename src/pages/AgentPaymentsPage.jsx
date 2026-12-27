@@ -61,7 +61,7 @@ const AgentPaymentsPage = () => {
   return (
     <Box>
       <PageHeader title="Agent Payments" subtitle="View all agent payments" />
-      <SearchFilters filters={filterConfig} values={filters} onChange={setFilters} onSearch={fetchPayments} showDateRange />
+      <SearchFilters filters={filterConfig} values={filters} onChange={setFilters} onSearch={() => (pagination.page !== 1 ? setPagination((prev) => ({ ...prev, page: 1 })) : fetchPayments())} showDateRange />
       <DataTable columns={columns} data={payments} loading={loading} pagination={pagination} onPageChange={(p) => setPagination(prev => ({ ...prev, page: p }))} onRowsPerPageChange={(l) => setPagination(prev => ({ ...prev, limit: l, page: 1 }))} />
       <ConfirmDialog open={deleteDialog.open} title="Delete Agent Payment" message="Are you sure?" confirmLabel="Delete" confirmColor="error" onConfirm={handleDelete} onCancel={() => setDeleteDialog({ open: false, id: null })} />
     </Box>

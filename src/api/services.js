@@ -1,5 +1,28 @@
 import api from './axios';
 
+// Deleting or changing the money of an admission whose GOC share was already
+// distributed needs confirmation: the server answers 409 GOC_DISTRIBUTED with
+// an explanation, and the request is repeated only if the user agrees.
+const withGocConfirm = async (send, cancelledText) => {
+  try {
+    return await send({});
+  } catch (e) {
+    const res = e.response;
+    if (res?.status !== 409 || res.data?.code !== 'GOC_DISTRIBUTED') throw e;
+    if (window.confirm(res.data.message)) {
+      return send({ confirmGoc: true });
+    }
+    const cancelled = new Error(cancelledText);
+    cancelled.cancelled = true;
+    cancelled.response = { status: 409, data: { message: `${cancelledText} Nothing was changed.` } };
+    throw cancelled;
+  }
+};
+const deleteWithGocConfirm = (url) =>
+  withGocConfirm((params) => api.delete(url, { params }), 'Delete cancelled.');
+const putWithGocConfirm = (url, data) =>
+  withGocConfirm((params) => api.put(url, data, { params }), 'Save cancelled.');
+
 // Auth
 export const authService = {
   login: (data) => api.post('/auth/login', data),
@@ -74,8 +97,8 @@ export const admissionService = {
   getById: (id) => api.get(`/admissions/${id}`),
   getDetails: (id) => api.get(`/admissions/${id}/details`),
   create: (data) => api.post('/admissions', data),
-  update: (id, data) => api.put(`/admissions/${id}`, data),
-  delete: (id) => api.delete(`/admissions/${id}`),
+  update: (id, data) => putWithGocConfirm(`/admissions/${id}`, data),
+  delete: (id) => deleteWithGocConfirm(`/admissions/${id}`),
   recalculate: (id) => api.post(`/admissions/${id}/recalculate`),
   uploadDocument: (id, formData) => api.post(`/admissions/${id}/documents`, formData),
   deleteDocument: (id, documentId) => api.delete(`/admissions/${id}/documents/${documentId}`),
@@ -92,8 +115,8 @@ export const paymentService = {
   getById: (id) => api.get(`/payments/${id}`),
   create: (data) => api.post('/payments', data),
   createWithAttachment: (formData) => api.post('/payments', formData),
-  update: (id, data) => api.put(`/payments/${id}`, data),
-  delete: (id) => api.delete(`/payments/${id}`),
+  update: (id, data) => putWithGocConfirm(`/payments/${id}`, data),
+  delete: (id) => deleteWithGocConfirm(`/payments/${id}`),
   checkTransactionRef: (transactionRef) => api.get('/payments/check-ref', { params: { transactionRef } }),
   getAttachment: (id) => `${api.defaults.baseURL}/payments/${id}/attachment`,
 };
@@ -103,8 +126,8 @@ export const agentPaymentService = {
   getAll: (params) => api.get('/agent-payments', { params }),
   getById: (id) => api.get(`/agent-payments/${id}`),
   create: (data) => api.post('/agent-payments', data),
-  update: (id, data) => api.put(`/agent-payments/${id}`, data),
-  delete: (id) => api.delete(`/agent-payments/${id}`),
+  update: (id, data) => putWithGocConfirm(`/agent-payments/${id}`, data),
+  delete: (id) => deleteWithGocConfirm(`/agent-payments/${id}`),
 };
 
 // Vouchers
@@ -158,8 +181,9 @@ export const journalService = {
   getAll: (params) => api.get('/journals', { params }),
   getByAdmission: (admissionId) => api.get(`/journals/admission/${admissionId}`),
   create: (data) => api.post('/journals', data),
-  settle: (id) => api.patch(`/journals/${id}/settle`),
-  delete: (id) => api.delete(`/journals/${id}`),
+  // data: { paymentDate, paymentMode, transactionRef } of the agent's remittance
+  settle: (id, data) => api.patch(`/journals/${id}/settle`, data),
+  delete: (id) => deleteWithGocConfirm(`/journals/${id}`),
 };
 
 // Dashboard

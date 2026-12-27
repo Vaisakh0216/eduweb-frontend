@@ -56,7 +56,7 @@ const VouchersPage = () => {
   return (
     <Box>
       <PageHeader title="Vouchers" subtitle="View and print vouchers" />
-      <SearchFilters searchPlaceholder="Search voucher no..." filters={filterConfig} values={filters} onChange={setFilters} onSearch={fetchVouchers} showDateRange />
+      <SearchFilters searchPlaceholder="Search voucher no..." filters={filterConfig} values={filters} onChange={setFilters} onSearch={() => (pagination.page !== 1 ? setPagination((prev) => ({ ...prev, page: 1 })) : fetchVouchers())} showDateRange />
       <DataTable columns={columns} data={vouchers} loading={loading} pagination={pagination} onPageChange={(p) => setPagination(prev => ({ ...prev, page: p }))} onRowsPerPageChange={(l) => setPagination(prev => ({ ...prev, limit: l, page: 1 }))} />
     </Box>
   );

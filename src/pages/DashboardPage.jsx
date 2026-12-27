@@ -35,6 +35,7 @@ import {
   ExpandLess,
   NorthEast,
   SouthEast,
+  AccountBalanceWallet,
 } from "@mui/icons-material";
 import {
   LineChart,
@@ -58,8 +59,10 @@ import { useAuth } from "../context/AuthContext";
 import { formatCurrency } from "../utils/formatters";
 import { tokens } from "../theme";
 
-// Confirmed / Pending (hatched) / Cancelled
-const COLORS = [tokens.blueMid, "url(#hatch)", tokens.crimson];
+// Confirmed / Pending / Cancelled
+// (Pending used a hatch pattern defined in a wrapper component that Recharts does not
+// render, so it showed as invisible; a solid colour works in bars, pie and legend.)
+const COLORS = [tokens.blueMid, "#F0A646", tokens.crimson];
 
 const chartAxis = {
   axisLine: false,
@@ -75,16 +78,6 @@ const chartTooltip = {
   },
   cursor: { fill: "rgba(21,21,21,0.03)" },
 };
-
-// Diagonal stripes used for "pending" values, as in the reference design
-const HatchPattern = () => (
-  <defs>
-    <pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-      <rect width="8" height="8" fill="#E4E1E1" />
-      <line x1="0" y1="0" x2="0" y2="8" stroke="#C9C5C5" strokeWidth="4" />
-    </pattern>
-  </defs>
-);
 
 const SectionTitle = ({ children }) => (
   <Typography sx={{ fontSize: "1.1rem", fontWeight: 600, letterSpacing: "-0.01em", mb: 1.5 }}>
@@ -235,6 +228,10 @@ const DashboardPage = () => {
   const cashItems = [
     { label: "Cash in hand", value: stats?.cashInHand || 0, icon: <Payment /> },
     { label: "Cash in bank", value: stats?.cashInBank || 0, icon: <AccountBalance /> },
+    // Petty cash is part of the daybook closing balance, so show it here too
+    ...(stats?.pettyCash
+      ? [{ label: "Petty cash", value: stats.pettyCash, icon: <AccountBalanceWallet /> }]
+      : []),
   ];
   const closingBalance = cashItems.reduce((sum, c) => sum + c.value, 0);
 
@@ -1228,7 +1225,6 @@ const DashboardPage = () => {
               <Box sx={{ height: 300 }}>
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
-                    <HatchPattern />
                     <Pie
                       data={admissionPieData}
                       cx="50%"
@@ -1268,7 +1264,6 @@ const DashboardPage = () => {
               <Box sx={{ height: 300 }}>
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={admissionTrend} barGap={4}>
-                    <HatchPattern />
                     <CartesianGrid vertical={false} stroke={tokens.line} />
                     <XAxis dataKey="monthName" {...chartAxis} />
                     <YAxis {...chartAxis} allowDecimals={false} />

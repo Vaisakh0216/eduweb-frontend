@@ -119,6 +119,7 @@ export const DAYBOOK_CATEGORIES = [
   { value: 'office_rent', label: 'Office Rent' },
   { value: 'salary', label: 'Salary' },
   { value: 'daily_wage', label: 'Daily Wage of Staff' },
+  { value: 'legal_expense', label: 'Legal Expense' },
   { value: 'paid_to_college', label: 'Paid to College' },
   { value: 'paid_to_agent', label: 'Paid to Agent' },
   { value: 'received_from_student', label: 'Received from Student' },
@@ -181,6 +182,7 @@ export const DAYBOOK_EXPENSE_CATEGORY_GROUPS = [
       { value: 'stationery', label: 'Stationery' },
       { value: 'printing', label: 'Printing' },
       { value: 'maintenance', label: 'Maintenance' },
+      { value: 'legal_expense', label: 'Legal Expense' },
     ],
   },
   {

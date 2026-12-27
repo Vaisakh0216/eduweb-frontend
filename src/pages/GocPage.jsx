@@ -266,7 +266,16 @@ const GocPage = () => {
       field: 'status', headerName: 'Status', minWidth: 140,
       renderCell: (row) => {
         const s = GOC_STATUS[row.status] || { label: row.status, color: 'default' };
-        return <Chip size="small" label={s.label} color={s.color} variant="outlined" />;
+        return (
+          <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 0.5 }}>
+            <Chip size="small" label={s.label} color={s.color} variant="outlined" />
+            {row.needsReview?.flaggedAt && (
+              <Tooltip title={row.needsReview.reason || ''}>
+                <Chip size="small" label="Needs review" color="warning" />
+              </Tooltip>
+            )}
+          </Box>
+        );
       },
     },
     {
@@ -374,6 +383,15 @@ const GocPage = () => {
       {message && (
         <Alert severity={message.severity} onClose={() => setMessage(null)} sx={{ mb: 3 }}>
           {message.text}
+        </Alert>
+      )}
+
+      {summary?.needsReview?.count > 0 && (
+        <Alert severity="warning" sx={{ mb: 3 }}>
+          {summary.needsReview.count} distributed GOC share(s) ({formatCurrency(summary.needsReview.gocAmount)}) no longer
+          match their admission: the commission was deleted or changed after it was distributed
+          (now {formatCurrency(summary.needsReview.currentGocAmount)}). They are marked “Needs review” below.
+          Delete the distribution to re-check them, or adjust the payout outside the system.
         </Alert>
       )}
 

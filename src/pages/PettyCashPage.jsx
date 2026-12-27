@@ -44,6 +44,7 @@ import {
 import ConfirmDialog from "../components/common/ConfirmDialog";
 import { DatePicker, LocalizationProvider } from "@mui/x-date-pickers";
 import { AdapterDateFns } from "@mui/x-date-pickers/AdapterDateFns";
+import { enGB } from "date-fns/locale";
 import PageHeader from "../components/common/PageHeader";
 import { daybookService, branchService } from "../api/services";
 import { useAuth } from "../context/AuthContext";
@@ -127,6 +128,8 @@ const PettyCashPage = () => {
 
   // Edit/Delete state
   const [editDialog, setEditDialog] = useState(false);
+  const [editError, setEditError] = useState("");
+  const [pageError, setPageError] = useState("");
   const [editId, setEditId] = useState(null);
   const [editForm, setEditForm] = useState({
     amount: 0,
@@ -365,6 +368,7 @@ const PettyCashPage = () => {
 
   const openEditDialog = (row) => {
     setEditId(row._id);
+    setEditError("");
     setEditForm({
       amount: row.amount,
       date: row.date ? new Date(row.date) : new Date(),
@@ -408,6 +412,7 @@ const PettyCashPage = () => {
       fetchDashboard(dashBranch);
     } catch (e) {
       console.error(e);
+      setEditError(e.response?.data?.message || "Could not update the entry. Please try again.");
     } finally {
       setEditLoading(false);
     }
@@ -420,6 +425,8 @@ const PettyCashPage = () => {
       fetchDashboard(dashBranch);
     } catch (e) {
       console.error(e);
+      setDeleteDialog({ open: false, id: null });
+      setPageError(e.response?.data?.message || "Could not delete the entry.");
     }
   };
 
@@ -428,7 +435,7 @@ const PettyCashPage = () => {
     : ["Dashboard"];
 
   return (
-    <LocalizationProvider dateAdapter={AdapterDateFns}>
+    <LocalizationProvider dateAdapter={AdapterDateFns} adapterLocale={enGB}>
       <Box>
         <PageHeader
           title="Petty Cash"
@@ -507,6 +514,12 @@ const PettyCashPage = () => {
               </Button>
             )}
           </Box>
+
+          {pageError && (
+            <Alert severity="error" onClose={() => setPageError("")} sx={{ mb: 2 }}>
+              {pageError}
+            </Alert>
+          )}
 
           {dashLoading ? (
             <Box sx={{ display: "flex", justifyContent: "center", py: 6 }}>
@@ -1177,6 +1190,11 @@ const PettyCashPage = () => {
                 )}
               </Grid>
             </Grid>
+            {editError && (
+              <Alert severity="error" sx={{ mt: 2 }}>
+                {editError}
+              </Alert>
+            )}
           </DialogContent>
           <DialogActions>
             <Button onClick={() => setEditDialog(false)}>Cancel</Button>

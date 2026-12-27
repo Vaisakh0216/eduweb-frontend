@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Box, IconButton, Tooltip, Chip, Dialog, DialogTitle, DialogContent, DialogActions, Button, TextField, Grid, FormControl, InputLabel, Select, MenuItem } from '@mui/material';
+import { Box, IconButton, Tooltip, Chip, Dialog, DialogTitle, DialogContent, DialogActions, Button, TextField, Grid, FormControl, InputLabel, Select, MenuItem, Alert } from '@mui/material';
 import { Edit, Delete, Visibility } from '@mui/icons-material';
 import PageHeader from '../components/common/PageHeader';
 import DataTable from '../components/common/DataTable';
@@ -21,6 +21,8 @@ const AgentsPage = () => {
   const [editAgent, setEditAgent] = useState(null);
   const [deleteDialog, setDeleteDialog] = useState({ open: false, id: null });
   const [formData, setFormData] = useState({ name: '', agentType: 'Main', phone: '', email: '', commissionRate: 0, address: { addressLine: '', city: '', state: '', pincode: '' }, bankDetails: { bankName: '', accountNumber: '', ifscCode: '', accountHolderName: '' } });
+  const [saveError, setSaveError] = useState('');
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => { fetchAgents(); }, [pagination.page, pagination.limit]);
 
@@ -35,17 +37,41 @@ const AgentsPage = () => {
     finally { setLoading(false); }
   };
 
+  // Only the fields this form edits. Sending the whole table row (ids, dates,
+  // populated links, null phone/email) made the save fail validation silently.
+  const toPayload = (d) => {
+    const text = (v) => (v == null ? '' : String(v));
+    const pick = (obj, keys) => Object.fromEntries(keys.map((k) => [k, text(obj?.[k])]));
+    return {
+      name: text(d.name).trim(),
+      agentType: d.agentType,
+      phone: text(d.phone).trim(),
+      email: text(d.email).trim(),
+      commissionRate: Number(d.commissionRate) || 0,
+      address: pick(d.address, ['addressLine', 'city', 'state', 'pincode']),
+      bankDetails: pick(d.bankDetails, ['bankName', 'accountNumber', 'ifscCode', 'accountHolderName']),
+    };
+  };
+
   const handleSave = async () => {
+    setSaveError('');
+    setSaving(true);
     try {
       if (editAgent) {
-        await agentService.update(editAgent._id, formData);
+        await agentService.update(editAgent._id, toPayload(formData));
       } else {
-        await agentService.create(formData);
+        await agentService.create(toPayload(formData));
       }
       setDialogOpen(false);
       setEditAgent(null);
       fetchAgents();
-    } catch (e) { console.error(e); }
+    } catch (e) {
+      const res = e.response?.data;
+      const details = Array.isArray(res?.errors) ? res.errors.map((x) => x.message || x).join('. ') : '';
+      setSaveError(details || res?.message || 'Could not save the agent. Please try again.');
+    } finally {
+      setSaving(false);
+    }
   };
 
   const handleDelete = async () => {
@@ -74,7 +100,7 @@ const AgentsPage = () => {
           <Tooltip title="View Details"><IconButton size="small" onClick={() => navigate(`/agents/${row._id}`)}><Visibility fontSize="small" /></IconButton></Tooltip>
           {(isSuperAdmin || isAdmin) && (
             <>
-              <Tooltip title="Edit"><IconButton size="small" onClick={(e) => { e.stopPropagation(); setEditAgent(row); setFormData({ ...row }); setDialogOpen(true); }}><Edit fontSize="small" /></IconButton></Tooltip>
+              <Tooltip title="Edit"><IconButton size="small" onClick={(e) => { e.stopPropagation(); setEditAgent(row); setFormData({ ...row }); setSaveError(''); setDialogOpen(true); }}><Edit fontSize="small" /></IconButton></Tooltip>
               <Tooltip title="Delete"><IconButton size="small" onClick={(e) => { e.stopPropagation(); setDeleteDialog({ open: true, id: row._id }); }}><Delete fontSize="small" /></IconButton></Tooltip>
             </>
           )}
@@ -85,8 +111,8 @@ const AgentsPage = () => {
 
   return (
     <Box>
-      <PageHeader title="Agents" subtitle="Manage agents" actionLabel={(isSuperAdmin || isAdmin) ? "Add Agent" : null} onActionClick={() => { setEditAgent(null); setFormData({ name: '', agentType: 'Main', phone: '', email: '', commissionRate: 0, address: { addressLine: '', city: '', state: '', pincode: '' }, bankDetails: { bankName: '', accountNumber: '', ifscCode: '', accountHolderName: '' } }); setDialogOpen(true); }} />
-      <SearchFilters searchPlaceholder="Search agents..." filters={[{ field: 'agentType', label: 'Type', options: AGENT_TYPES }]} values={filters} onChange={setFilters} onSearch={fetchAgents} />
+      <PageHeader title="Agents" subtitle="Manage agents" actionLabel={(isSuperAdmin || isAdmin) ? "Add Agent" : null} onActionClick={() => { setEditAgent(null); setFormData({ name: '', agentType: 'Main', phone: '', email: '', commissionRate: 0, address: { addressLine: '', city: '', state: '', pincode: '' }, bankDetails: { bankName: '', accountNumber: '', ifscCode: '', accountHolderName: '' } }); setSaveError(''); setDialogOpen(true); }} />
+      <SearchFilters searchPlaceholder="Search agents..." filters={[{ field: 'agentType', label: 'Type', options: AGENT_TYPES }]} values={filters} onChange={setFilters} onSearch={() => (pagination.page !== 1 ? setPagination((prev) => ({ ...prev, page: 1 })) : fetchAgents())} />
       <DataTable columns={columns} data={agents} loading={loading} pagination={pagination} onPageChange={(p) => setPagination(prev => ({ ...prev, page: p }))} onRowsPerPageChange={(l) => setPagination(prev => ({ ...prev, limit: l, page: 1 }))} onRowClick={(row) => navigate(`/agents/${row._id}`)} />
       
       <Dialog open={dialogOpen} onClose={() => setDialogOpen(false)} maxWidth="md" fullWidth>
@@ -115,10 +141,11 @@ const AgentsPage = () => {
             <Grid item xs={6}><TextField fullWidth label="Account Number" value={formData.bankDetails?.accountNumber} onChange={(e) => setFormData({ ...formData, bankDetails: { ...formData.bankDetails, accountNumber: e.target.value } })} /></Grid>
             <Grid item xs={6}><TextField fullWidth label="IFSC Code" value={formData.bankDetails?.ifscCode} onChange={(e) => setFormData({ ...formData, bankDetails: { ...formData.bankDetails, ifscCode: e.target.value } })} /></Grid>
           </Grid>
+          {saveError && <Alert severity="error" sx={{ mt: 2 }}>{saveError}</Alert>}
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setDialogOpen(false)}>Cancel</Button>
-          <Button variant="contained" onClick={handleSave}>Save</Button>
+          <Button variant="contained" onClick={handleSave} disabled={saving}>{saving ? 'Saving...' : 'Save'}</Button>
         </DialogActions>
       </Dialog>
 

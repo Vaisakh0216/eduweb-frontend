@@ -31,13 +31,19 @@ api.interceptors.request.use(
 // requests fail with 401 at the same time (e.g. dashboard's Promise.all).
 let refreshPromise = null;
 
+// A 401 from these means wrong credentials, not an expired session: hand it
+// back to the page so it can show the error. Refreshing and redirecting here
+// reloaded the login page with no message.
+const AUTH_ENDPOINTS = ['/auth/login', '/auth/refresh-token', '/auth/change-password'];
+const isAuthEndpoint = (url = '') => AUTH_ENDPOINTS.some((path) => url.includes(path));
+
 // Response interceptor to handle token refresh
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
     const originalRequest = error.config;
 
-    if (error.response?.status === 401 && !originalRequest._retry) {
+    if (error.response?.status === 401 && originalRequest && !originalRequest._retry && !isAuthEndpoint(originalRequest.url)) {
       originalRequest._retry = true;
 
       try {
@@ -67,7 +73,7 @@ api.interceptors.response.use(
       } catch (refreshError) {
         localStorage.removeItem('accessToken');
         localStorage.removeItem('refreshToken');
-        window.location.href = '/login';
+        if (window.location.pathname !== '/login') window.location.href = '/login';
         return Promise.reject(refreshError);
       }
     }

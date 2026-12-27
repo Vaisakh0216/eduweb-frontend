@@ -191,9 +191,20 @@ const AdmissionFormPage = () => {
     fetchCourses(collegeId);
   };
 
+  // Set once a new admission has been created, so a retry after a failed
+  // bonus save updates that admission instead of creating a duplicate.
+  const [createdId, setCreatedId] = useState(null);
+
+  const errorText = (e, fallback) => {
+    const res = e.response?.data;
+    const details = Array.isArray(res?.errors) ? res.errors.map((x) => x.message || x).join(". ") : "";
+    return details || res?.message || fallback;
+  };
+
   const handleSubmit = async () => {
     setSaving(true);
     setError("");
+    let savedId = id || createdId;
     try {
       const payload = {
         ...formData,
@@ -212,13 +223,19 @@ const AdmissionFormPage = () => {
           },
         },
       };
-      let savedId = id;
-      if (isEdit) {
-        await admissionService.update(id, payload);
+      if (savedId) {
+        await admissionService.update(savedId, payload);
       } else {
         const res = await admissionService.create(payload);
         savedId = res.data.data._id;
+        setCreatedId(savedId);
       }
+    } catch (e) {
+      setError(errorText(e, "Failed to save admission"));
+      setSaving(false);
+      return;
+    }
+    try {
       // Save bonus separately (super admin only, via dedicated endpoint)
       if (isSuperAdmin && (formData.bonusAmount > 0 || formData.bonusNotes)) {
         await admissionService.updateBonus(savedId, {
@@ -228,7 +245,10 @@ const AdmissionFormPage = () => {
       }
       navigate("/admissions");
     } catch (e) {
-      setError(e.response?.data?.message || "Failed to save admission");
+      setError(
+        `The admission was saved, but the bonus was not: ${errorText(e, "unknown error")}. ` +
+          "Press Save again to retry the bonus (the admission will not be created twice)."
+      );
     } finally {
       setSaving(false);
     }
@@ -749,7 +769,7 @@ const AdmissionFormPage = () => {
                         }
                       />
                     }
-                    label="Hostel Excluded"
+                    label="Hostel Included"
                   />
                 </Grid>
                 {formData.fees?.hostelIncluded && (
@@ -796,6 +816,10 @@ const AdmissionFormPage = () => {
                     </Typography>
                     <Typography variant="h5" fontWeight="bold">
                       ₹{totalFee.toLocaleString()}
+                    </Typography>
+                    <Typography variant="caption" sx={{ opacity: 0.85 }}>
+                      Admission fee + Year 1 tuition
+                      {formData.fees?.hostelIncluded ? " (hostel fees are recorded separately, not added)" : ""}
                     </Typography>
                   </Box>
                 </Grid>

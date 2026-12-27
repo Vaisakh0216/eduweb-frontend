@@ -266,7 +266,7 @@ const UsersPage = () => {
         filters={[{ field: 'role', label: 'Role', options: [{ value: 'super_admin', label: 'Super Admin' }, { value: 'admin', label: 'Admin' }, { value: 'staff', label: 'Staff' }] }]}
         values={filters}
         onChange={setFilters}
-        onSearch={fetchUsers}
+        onSearch={() => (pagination.page !== 1 ? setPagination((prev) => ({ ...prev, page: 1 })) : fetchUsers())}
       />
 
       {/* Profit Share action bar — shown when an admin row is selected */}

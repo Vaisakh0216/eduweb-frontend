@@ -96,7 +96,9 @@ const CoursesPage = () => {
       setEditCourse(null);
       fetchCourses();
     } catch (e) {
-      console.error(e);
+      const res = e.response?.data;
+      const details = Array.isArray(res?.errors) ? res.errors.map((x) => x.message || x).join("\n") : "";
+      alert(details || res?.message || "Could not save the course.");
     }
   };
 
@@ -207,7 +209,7 @@ const CoursesPage = () => {
         ]}
         values={filters}
         onChange={setFilters}
-        onSearch={fetchCourses}
+        onSearch={() => (pagination.page !== 1 ? setPagination((prev) => ({ ...prev, page: 1 })) : fetchCourses())}
       />
       <DataTable
         columns={columns}
@@ -282,11 +284,17 @@ const CoursesPage = () => {
                 fullWidth
                 label="Duration (Years)"
                 type="number"
-                value={formData.duration?.years}
+                inputProps={{ min: 1, max: 10, step: 1 }}
+                value={formData.duration?.years ?? ""}
+                error={formData.duration?.years !== "" && (formData.duration?.years < 1 || formData.duration?.years > 10)}
+                helperText="1 to 10 years"
                 onChange={(e) =>
                   setFormData({
                     ...formData,
-                    duration: { years: parseInt(e.target.value) },
+                    duration: {
+                      ...formData.duration,
+                      years: e.target.value === "" ? "" : parseInt(e.target.value, 10),
+                    },
                   })
                 }
               />

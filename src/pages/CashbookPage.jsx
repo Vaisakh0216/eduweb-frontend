@@ -136,7 +136,7 @@ const CashbookPage = () => {
         </Grid>
       )}
 
-      <SearchFilters filters={filterConfig} values={filters} onChange={setFilters} onSearch={() => { fetchEntries(); fetchSummary(); }} showDateRange />
+      <SearchFilters filters={filterConfig} values={filters} onChange={setFilters} onSearch={() => (pagination.page !== 1 ? setPagination((prev) => ({ ...prev, page: 1 })) : (fetchEntries(), fetchSummary()))} showDateRange />
       <DataTable columns={columns} data={entries} loading={loading} pagination={pagination} onPageChange={(p) => setPagination(prev => ({ ...prev, page: p }))} onRowsPerPageChange={(l) => setPagination(prev => ({ ...prev, limit: l, page: 1 }))} />
 
       {/* Clear Cashbook Dialog */}
