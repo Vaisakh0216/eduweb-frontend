@@ -205,14 +205,14 @@ const BulkExpenseUploadDialog = ({ open, onClose, branches, onImported }) => {
               <Table size="small" stickyHeader>
                 <TableHead>
                   <TableRow>
-                    <TableCell sx={{ fontWeight: 700 }}>Month</TableCell>
+                    <TableCell sx={{ fontWeight: 600 }}>Month</TableCell>
                     {preview.columns.map((c) => (
-                      <TableCell key={c.category} align="right" sx={{ fontWeight: 700, minWidth: 90, lineHeight: 1.2 }}>
+                      <TableCell key={c.category} align="right" sx={{ fontWeight: 600, minWidth: 90, lineHeight: 1.2 }}>
                         {c.label}
                         {c.type !== 'expense' && <Typography variant="caption" display="block" color="text.secondary">{c.type}</Typography>}
                       </TableCell>
                     ))}
-                    <TableCell align="right" sx={{ fontWeight: 700 }}>Total</TableCell>
+                    <TableCell align="right" sx={{ fontWeight: 600 }}>Total</TableCell>
                   </TableRow>
                 </TableHead>
                 <TableBody>
@@ -246,7 +246,7 @@ const BulkExpenseUploadDialog = ({ open, onClose, branches, onImported }) => {
                       </TableCell>
                     </TableRow>
                   ))}
-                  <TableRow sx={{ '& td': { fontWeight: 700, borderTop: 2, borderColor: 'divider' } }}>
+                  <TableRow sx={{ '& td': { fontWeight: 600, borderTop: 2, borderColor: 'divider' } }}>
                     <TableCell>Grand Total</TableCell>
                     {preview.columns.map((c) => (
                       <TableCell key={c.category} align="right" sx={{ fontVariantNumeric: 'tabular-nums' }}>

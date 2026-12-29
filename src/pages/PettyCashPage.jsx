@@ -93,7 +93,7 @@ function BalanceCard({ title, amount, color = "text.primary", icon }) {
             {title}
           </Typography>
         </Box>
-        <Typography variant="h5" color={color} fontWeight="bold">
+        <Typography variant="h5" color={color} fontWeight={600}>
           {formatCurrency(amount)}
         </Typography>
       </CardContent>
@@ -996,7 +996,7 @@ const PettyCashPage = () => {
                             <strong>Total</strong>
                           </TableCell>
                           <TableCell align="right">
-                            <Typography color="success.main" fontWeight="bold">
+                            <Typography color="success.main" fontWeight={600}>
                               {formatCurrency(
                                 summaryData.reduce(
                                   (s, r) => s + r.totalGiven,
@@ -1006,7 +1006,7 @@ const PettyCashPage = () => {
                             </Typography>
                           </TableCell>
                           <TableCell align="right">
-                            <Typography color="error.main" fontWeight="bold">
+                            <Typography color="error.main" fontWeight={600}>
                               {formatCurrency(
                                 summaryData.reduce(
                                   (s, r) => s + r.totalUtilized,
@@ -1016,7 +1016,7 @@ const PettyCashPage = () => {
                             </Typography>
                           </TableCell>
                           <TableCell align="right">
-                            <Typography fontWeight="bold">
+                            <Typography fontWeight={600}>
                               {formatCurrency(
                                 summaryData.reduce((s, r) => s + r.remaining, 0)
                               )}

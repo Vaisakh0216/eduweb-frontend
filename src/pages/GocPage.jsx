@@ -61,7 +61,7 @@ const SharesTable = ({ shares, total }) => (
           <TableCell align="right">{formatCurrency(s.amount)}</TableCell>
         </TableRow>
       ))}
-      <TableRow sx={{ '& td': { fontWeight: 700, borderBottom: 0 } }}>
+      <TableRow sx={{ '& td': { fontWeight: 600, borderBottom: 0 } }}>
         <TableCell>Total</TableCell>
         <TableCell align="right">{shares.reduce((sum, s) => sum + s.percentage, 0)}%</TableCell>
         <TableCell align="right">{formatCurrency(total)}</TableCell>
@@ -508,7 +508,7 @@ const GocPage = () => {
               <Grid container spacing={1} sx={{ mt: 1 }}>
                 <Grid item xs={4}><Typography variant="caption" color="text.secondary">Net Profit</Typography><Typography>{formatCurrency(transferRow.netProfit)}</Typography></Grid>
                 <Grid item xs={4}><Typography variant="caption" color="text.secondary">Company ({100 - transferRow.gocPercentage}%)</Typography><Typography>{formatCurrency(transferRow.companyAmount)}</Typography></Grid>
-                <Grid item xs={4}><Typography variant="caption" color="text.secondary">GOC ({transferRow.gocPercentage}%)</Typography><Typography fontWeight={700} color="primary.main">{formatCurrency(transferRow.gocAmount)}</Typography></Grid>
+                <Grid item xs={4}><Typography variant="caption" color="text.secondary">GOC ({transferRow.gocPercentage}%)</Typography><Typography fontWeight={600} color="primary.main">{formatCurrency(transferRow.gocAmount)}</Typography></Grid>
               </Grid>
             </Box>
           )}

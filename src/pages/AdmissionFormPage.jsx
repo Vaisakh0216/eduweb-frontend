@@ -814,7 +814,7 @@ const AdmissionFormPage = () => {
                     <Typography variant="body2" sx={{ opacity: 0.85 }}>
                       Total Fee (Year 1)
                     </Typography>
-                    <Typography variant="h5" fontWeight="bold">
+                    <Typography variant="h5" fontWeight={600}>
                       ₹{totalFee.toLocaleString()}
                     </Typography>
                     <Typography variant="caption" sx={{ opacity: 0.85 }}>

@@ -6,8 +6,15 @@ export const tokens = {
   surface: '#FFFFFF', // main content area
   band: '#F4F4EF', // soft beige band behind header / highlights
   card: '#FFFFFF',
-  ink: '#141414',
-  muted: '#7A7A75',
+  // Text is a calm navy tinted with the app's blue instead of near-black or
+  // charcoal, which users found harsh. Contrast on white: ink 9:1, muted 5.2:1
+  // (4.7:1 on the beige band), headline 6.8:1, fraction 3.3:1 (large text only).
+  ink: '#2F4A6D',
+  muted: '#5A6E8A',
+  headline: '#2A5C9A', // big figures, e.g. the dashboard's projected profit
+  fraction: '#7290BA', // the ".00" part of big figures
+  disabled: '#A7B6CA',
+  tooltip: '#1D4E89',
   line: '#E6E6E3',
   hover: '#F2F2F0',
   // light blue accent — used for buttons, active states and highlight cards
@@ -51,7 +58,7 @@ const theme = createTheme({
     text: {
       primary: tokens.ink,
       secondary: tokens.muted,
-      disabled: '#BDB9BA',
+      disabled: tokens.disabled,
     },
     divider: tokens.line,
     action: {
@@ -61,9 +68,9 @@ const theme = createTheme({
   },
   typography: {
     fontFamily: '"Inter", "Roboto", "Helvetica", "Arial", sans-serif',
-    h1: { fontWeight: 700, fontSize: '2.5rem', letterSpacing: '-0.03em' },
-    h2: { fontWeight: 700, fontSize: '2rem', letterSpacing: '-0.025em' },
-    h3: { fontWeight: 700, fontSize: '1.75rem', letterSpacing: '-0.02em' },
+    h1: { fontWeight: 600, fontSize: '2.5rem', letterSpacing: '-0.03em' },
+    h2: { fontWeight: 600, fontSize: '2rem', letterSpacing: '-0.025em' },
+    h3: { fontWeight: 600, fontSize: '1.75rem', letterSpacing: '-0.02em' },
     h4: { fontWeight: 600, fontSize: '1.5rem', letterSpacing: '-0.02em' },
     h5: { fontWeight: 600, fontSize: '1.25rem', letterSpacing: '-0.01em' },
     h6: { fontWeight: 600, fontSize: '1rem' },
@@ -205,7 +212,7 @@ const theme = createTheme({
         filled: ({ ownerState, theme: t }) => {
           const c = ownerState.color;
           if (!c || c === 'default') {
-            return { backgroundColor: '#F1F0F0', color: tokens.ink };
+            return { backgroundColor: tokens.hover, color: tokens.ink };
           }
           return {
             backgroundColor: t.palette[c][50],
@@ -287,7 +294,7 @@ const theme = createTheme({
     },
     MuiTooltip: {
       styleOverrides: {
-        tooltip: { backgroundColor: tokens.ink, borderRadius: 8, fontSize: '0.75rem' },
+        tooltip: { backgroundColor: tokens.tooltip, borderRadius: 8, fontSize: '0.75rem' },
       },
     },
     MuiDivider: {

@@ -2159,7 +2159,7 @@ const AdmissionDetailsPage = () => {
                       </Avatar>
                       <Box sx={{ flex: 1 }}>
                         <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                          <Typography variant="body2" fontWeight="bold">
+                          <Typography variant="body2" fontWeight={600}>
                             {c.createdBy?.firstName} {c.createdBy?.lastName}
                             <Typography component="span" variant="caption" color="text.secondary" sx={{ ml: 1 }}>
                               {new Date(c.createdAt).toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}

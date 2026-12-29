@@ -103,7 +103,7 @@ const LoginPage = () => {
         <Box sx={{ position: "absolute", bottom: -160, left: -100, width: 380, height: 380, borderRadius: "50%", background: "rgba(255,255,255,0.35)" }} />
 
         <Box sx={{ position: "relative", zIndex: 1, display: "flex", alignItems: "center", gap: 1.5 }}>
-          <Box sx={{ width: 48, height: 48, borderRadius: "50%", bgcolor: "#fff", color: tokens.blueDeep, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 800, fontSize: 22 }}>
+          <Box sx={{ width: 48, height: 48, borderRadius: "50%", bgcolor: "#fff", color: tokens.blueDeep, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 600, fontSize: 22 }}>
             E
           </Box>
           <Typography variant="h6" fontWeight={600} color={tokens.blueDeep}>
@@ -112,7 +112,7 @@ const LoginPage = () => {
         </Box>
 
         <Box sx={{ position: "relative", zIndex: 1 }}>
-          <Typography sx={{ fontSize: "3rem", fontWeight: 700, color: tokens.blueDeep, lineHeight: 1.05, letterSpacing: "-0.04em", mb: 2 }}>
+          <Typography sx={{ fontSize: "3rem", fontWeight: 600, color: tokens.blueDeep, lineHeight: 1.05, letterSpacing: "-0.04em", mb: 2 }}>
             Your complete
             <br />
             <Box component="span" sx={{ color: tokens.blueMain }}>education CRM</Box>
@@ -161,7 +161,7 @@ const LoginPage = () => {
       >
         {/* Mobile logo */}
         <Box sx={{ display: { xs: "flex", md: "none" }, alignItems: "center", gap: 1.5, mb: 5 }}>
-          <Box sx={{ width: 44, height: 44, borderRadius: "50%", bgcolor: tokens.blue, color: tokens.blueDeep, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 800, fontSize: 20 }}>
+          <Box sx={{ width: 44, height: 44, borderRadius: "50%", bgcolor: tokens.blue, color: tokens.blueDeep, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 600, fontSize: 20 }}>
             E
           </Box>
           <Typography variant="h6" fontWeight={600}>EduConsult ERP</Typography>

@@ -118,14 +118,15 @@ const BigAmount = ({ value }) => {
       component="span"
       sx={{
         fontSize: { xs: "2.4rem", md: "3.2rem" },
-        fontWeight: 700,
+        fontWeight: 600,
         letterSpacing: "-0.045em",
         lineHeight: 1,
         fontVariantNumeric: "tabular-nums",
+        color: tokens.headline,
       }}
     >
       {whole}
-      <Box component="span" sx={{ color: "text.disabled" }}>
+      <Box component="span" sx={{ color: tokens.fraction }}>
         .{fraction}
       </Box>
     </Typography>
@@ -442,7 +443,7 @@ const DashboardPage = () => {
               <Typography variant="body2" sx={{ color: "rgba(29,78,137,0.75)" }}>
                 Total closing balance
               </Typography>
-              <Typography fontWeight={700} sx={{ fontVariantNumeric: "tabular-nums" }}>
+              <Typography fontWeight={600} sx={{ fontVariantNumeric: "tabular-nums" }}>
                 {formatCurrency(closingBalance)}
               </Typography>
             </Box>
@@ -590,7 +591,7 @@ const DashboardPage = () => {
                     <Typography variant="body2" color="text.secondary">
                       Total
                     </Typography>
-                    <Typography variant="body2" fontWeight="bold">
+                    <Typography variant="body2" fontWeight={600}>
                       {formatCurrency(stats?.serviceRevenue?.total || 0)}
                     </Typography>
                   </Box>
@@ -606,7 +607,7 @@ const DashboardPage = () => {
                     </Typography>
                     <Typography
                       variant="body2"
-                      fontWeight="bold"
+                      fontWeight={600}
                       color="success.main"
                     >
                       {formatCurrency(stats?.serviceRevenue?.received || 0)}
@@ -620,7 +621,7 @@ const DashboardPage = () => {
                     </Typography>
                     <Typography
                       variant="body2"
-                      fontWeight="bold"
+                      fontWeight={600}
                       color="error.main"
                     >
                       {formatCurrency(stats?.serviceRevenue?.pending || 0)}
@@ -645,7 +646,7 @@ const DashboardPage = () => {
                     <Typography variant="body2" color="text.secondary">
                       Total
                     </Typography>
-                    <Typography variant="body2" fontWeight="bold">
+                    <Typography variant="body2" fontWeight={600}>
                       {formatCurrency(stats?.consultantCommission?.total || 0)}
                     </Typography>
                   </Box>
@@ -661,7 +662,7 @@ const DashboardPage = () => {
                     </Typography>
                     <Typography
                       variant="body2"
-                      fontWeight="bold"
+                      fontWeight={600}
                       color="success.main"
                     >
                       {formatCurrency(stats?.consultantCommission?.paid || 0)}
@@ -675,7 +676,7 @@ const DashboardPage = () => {
                     </Typography>
                     <Typography
                       variant="body2"
-                      fontWeight="bold"
+                      fontWeight={600}
                       color="error.main"
                     >
                       {formatCurrency(
@@ -703,7 +704,7 @@ const DashboardPage = () => {
                   </Typography>
                   <Typography
                     variant="h5"
-                    fontWeight="bold"
+                    fontWeight={600}
                     color="warning.main"
                   >
                     {formatCurrency(stats?.loans?.totalTaken || 0)}
@@ -723,7 +724,7 @@ const DashboardPage = () => {
                   </Typography>
                   <Typography
                     variant="h5"
-                    fontWeight="bold"
+                    fontWeight={600}
                     color="success.main"
                   >
                     {formatCurrency(stats?.loans?.totalRepaid || 0)}
@@ -751,7 +752,7 @@ const DashboardPage = () => {
                   </Typography>
                   <Typography
                     variant="h5"
-                    fontWeight="bold"
+                    fontWeight={600}
                     color={
                       (stats?.loans?.outstanding || 0) > 0
                         ? "error.main"
@@ -771,7 +772,7 @@ const DashboardPage = () => {
               <CardContent sx={{ pb: "12px !important" }}>
                 <Typography
                   variant="subtitle2"
-                  fontWeight="bold"
+                  fontWeight={600}
                   sx={{ mb: 1.5 }}
                 >
                   Loan / Capital Breakdown
@@ -993,7 +994,7 @@ const DashboardPage = () => {
                   </Typography>
                   <Typography
                     variant="h5"
-                    fontWeight="bold"
+                    fontWeight={600}
                     color="success.main"
                   >
                     {formatCurrency(stats.profitShare.earned)}
@@ -1013,7 +1014,7 @@ const DashboardPage = () => {
                   </Typography>
                   <Typography
                     variant="h5"
-                    fontWeight="bold"
+                    fontWeight={600}
                     color="primary.main"
                   >
                     {formatCurrency(stats.profitShare.totalPaid)}
@@ -1039,7 +1040,7 @@ const DashboardPage = () => {
                   </Typography>
                   <Typography
                     variant="h5"
-                    fontWeight="bold"
+                    fontWeight={600}
                     color={
                       stats.profitShare.due > 0 ? "error.main" : "text.primary"
                     }
@@ -1063,7 +1064,7 @@ const DashboardPage = () => {
                 </Typography>
                 <Typography
                   variant="h5"
-                  fontWeight="bold"
+                  fontWeight={600}
                   color="secondary.main"
                 >
                   {formatCurrency(stats.bonus.total || 0)}
@@ -1122,7 +1123,7 @@ const DashboardPage = () => {
               <Typography variant="body2" color="text.secondary" gutterBottom>
                 Student Payments Pending
               </Typography>
-              <Typography variant="h5" fontWeight="bold">
+              <Typography variant="h5" fontWeight={600}>
                 {formatCurrency(stats?.pending?.studentPayments?.amount || 0)}
               </Typography>
               <Typography variant="caption" color="text.secondary">
@@ -1138,7 +1139,7 @@ const DashboardPage = () => {
                 <Typography variant="body2" color="text.secondary" gutterBottom>
                   Service Charge Pending
                 </Typography>
-                <Typography variant="h5" fontWeight="bold">
+                <Typography variant="h5" fontWeight={600}>
                   {formatCurrency(stats?.pending?.serviceCharge?.amount || 0)}
                 </Typography>
                 <Typography variant="caption" color="text.secondary">
@@ -1155,7 +1156,7 @@ const DashboardPage = () => {
                 <Typography variant="body2" color="text.secondary" gutterBottom>
                   Agent Payments Pending
                 </Typography>
-                <Typography variant="h5" fontWeight="bold">
+                <Typography variant="h5" fontWeight={600}>
                   {formatCurrency(stats?.pending?.agentPayments?.amount || 0)}
                 </Typography>
                 <Typography variant="caption" color="text.secondary">
